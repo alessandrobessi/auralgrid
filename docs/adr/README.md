@@ -11,5 +11,7 @@ immutable once accepted; a changed decision gets a new record that supersedes th
 | [0004](0004-browser-only-audio-engine.md)               | Browser-only audio engine behind an interface | Accepted |
 | [0005](0005-toolchain-and-runtime.md)                   | Toolchain, runtime, and project conventions   | Accepted |
 | [0006](0006-audio-engine-lifecycle-and-cancellation.md) | Audio engine lifecycle and cancellation       | Accepted |
+| [0007](0007-database-driver-migrations-and-startup.md)  | Database driver, migrations, and startup      | Accepted |
+| [0008](0008-training-workflow-implementation.md)        | Training workflow implementation decisions    | Accepted |
 
 Template: Context → Decision → Consequences, with a date and status.

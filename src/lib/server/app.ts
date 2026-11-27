@@ -1,0 +1,68 @@
+/**
+ * Application-wide server state: one database connection per process (ADR 0002).
+ *
+ * `initializeApp` runs from the `init` server hook: it opens the database at DATABASE_PATH,
+ * applies migrations, and seeds the local profile and exercise definitions. Any failure stops
+ * the server with a clear message; the database is never reset.
+ */
+
+import { DATABASE_PATH, DEFAULT_TIMEZONE } from '$app/env/private';
+import { listExercises } from '#lib/core/exercises/registry.js';
+import {
+	ensureLocalProfile,
+	isValidTimezone,
+	migrateDatabase,
+	openDatabase,
+	syncExerciseDefinitions,
+	type DatabaseHandle
+} from './db/connection.js';
+import { createTrainingService, type TrainingService } from './services/training.js';
+
+interface AppState {
+	database: DatabaseHandle;
+	userId: string;
+	training: TrainingService;
+}
+
+let state: AppState | undefined;
+
+function resolveTimezone(): string {
+	const candidates = [DEFAULT_TIMEZONE, Intl.DateTimeFormat().resolvedOptions().timeZone, 'UTC'];
+	return candidates.find((tz): tz is string => Boolean(tz) && isValidTimezone(tz!))!;
+}
+
+export function initializeApp(): AppState {
+	if (state) return state;
+	let database: DatabaseHandle | undefined;
+	try {
+		database = openDatabase(DATABASE_PATH);
+		migrateDatabase(database.db);
+		syncExerciseDefinitions(
+			database.db,
+			listExercises().map((e) => ({
+				id: e.id,
+				category: e.category,
+				name: e.name,
+				version: e.version
+			}))
+		);
+		const userId = ensureLocalProfile(database.db, {
+			timezone: resolveTimezone(),
+			now: Date.now()
+		});
+		state = { database, userId, training: createTrainingService({ db: database.db }) };
+		console.info(`[auralgrid] Database ready at ${DATABASE_PATH}`);
+		return state;
+	} catch (error) {
+		database?.close();
+		throw new Error(
+			`[auralgrid] Could not initialize the database at ${DATABASE_PATH}. ` +
+				'The server will not start. The database file has not been deleted or reset.',
+			{ cause: error }
+		);
+	}
+}
+
+export function app(): AppState {
+	return state ?? initializeApp();
+}

@@ -21,12 +21,15 @@
 		"lint": "eslint .",
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
+		"test": "vitest run",
 		"test:unit": "vitest run --project unit",
 		"test:unit:watch": "vitest --project unit",
+		"test:integration": "vitest run --project integration",
 		"test:e2e": "playwright test",
 		"test:e2e:install": "playwright install --with-deps",
-		"test": "npm run test:unit",
-		"verify": "npm run check && npm run lint && npm run format:check && npm run test:unit && npm run build"
+		"db:generate": "drizzle-kit generate",
+		"db:migrate": "node scripts/db-migrate.js",
+		"verify": "npm run check && npm run lint && npm run format:check && npm run test:unit && npm run test:integration && npm run build"
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",
@@ -35,7 +38,9 @@
 		"@sveltejs/kit": "^3.2.0",
 		"@sveltejs/vite-plugin-svelte": "^7.3.1",
 		"@tailwindcss/vite": "^4.3.5",
+		"@types/better-sqlite3": "9.6.0",
 		"@types/node": "^24",
+		"drizzle-kit": "0.31.11",
 		"eslint": "^10.15.0",
 		"eslint-config-prettier": "^10.1.8",
 		"eslint-plugin-svelte": "^3.24.1",
@@ -52,9 +57,14 @@
 		"vitest": "^5.1.0"
 	},
 	"allowScripts": {
+		"better-sqlite3": false,
+		"esbuild": false,
 		"fsevents": false
 	},
 	"dependencies": {
-		"tone": "15.1.22"
+		"better-sqlite3": "13.2.0",
+		"drizzle-orm": "0.45.4",
+		"tone": "15.1.22",
+		"zod": "4.6.7"
 	}
 }

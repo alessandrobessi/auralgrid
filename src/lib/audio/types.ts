@@ -15,7 +15,8 @@ export interface AudioEngine {
 	 *
 	 * Resolves when the pattern and its release tail have finished. Rejects with
 	 * `PlaybackCancelledError` if stopped, superseded by another `play`, or aborted via `signal`;
-	 * with `AudioUnlockError` if audio cannot start; with `RangeError` for an invalid pattern; and
+	 * with `AudioUnlockError` if audio cannot start; with `AudioStalledError` if the audio clock
+	 * stops advancing; with `RangeError` for an invalid pattern; and
 	 * with `AudioEngineDisposedError` after `dispose`.
 	 */
 	play(pattern: AudioPattern, signal?: AbortSignal): Promise<void>;
@@ -59,6 +60,14 @@ export class PlaybackCancelledError extends Error {
 
 export class AudioUnlockError extends Error {
 	override readonly name = 'AudioUnlockError';
+}
+
+/** The audio clock stopped advancing during playback (no output device or an OS interruption). */
+export class AudioStalledError extends Error {
+	override readonly name = 'AudioStalledError';
+	constructor() {
+		super('Audio output is not running');
+	}
 }
 
 export class AudioEngineDisposedError extends Error {

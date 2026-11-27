@@ -2,7 +2,7 @@
  * Static checks of module boundaries (roadmap §2.2, ADR 0003, ADR 0004).
  */
 import { readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const root = join(import.meta.dirname, '..', '..');
@@ -31,12 +31,17 @@ describe('pure core modules (src/lib/core)', () => {
 	});
 
 	it('import only other core modules', () => {
-		for (const file of files) {
-			for (const specifier of importsOf(file)) {
-				const allowed = specifier.startsWith('./') || specifier.startsWith('#lib/core/');
-				expect(allowed, `${file} imports ${specifier}`).toBe(true);
-			}
-		}
+		const violations = files.flatMap((file) =>
+			importsOf(file)
+				.filter((specifier) => {
+					if (specifier.startsWith('#lib/core/')) return false;
+					if (!specifier.startsWith('.')) return true;
+					const target = relative(root, resolve(root, dirname(file), specifier));
+					return !target.startsWith(join('src', 'lib', 'core') + sep);
+				})
+				.map((specifier) => `${file} imports ${specifier}`)
+		);
+		expect(violations).toEqual([]);
 	});
 
 	it('do not use browser globals', () => {

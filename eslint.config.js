@@ -44,6 +44,11 @@ export default defineConfig(
 		languageOptions: { parserOptions: { projectService: false } }
 	},
 	{
+		// Vitest spies are commonly passed unbound to expect(); this is safe for mocks.
+		files: ['tests/**/*.ts'],
+		rules: { '@typescript-eslint/unbound-method': 'off' }
+	},
+	{
 		// Override or add rule settings here, such as:
 		// 'svelte/button-has-type': 'error'
 		rules: {}

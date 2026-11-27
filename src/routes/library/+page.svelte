@@ -101,6 +101,8 @@
 					></span>
 					Playing: {player.current}
 				</span>
+			{:else if player.status === 'error'}
+				Audio unavailable
 			{:else}
 				Ready · {DEFAULT_TEMPO_BPM} BPM
 			{/if}

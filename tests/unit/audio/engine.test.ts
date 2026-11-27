@@ -3,6 +3,7 @@ import { createAudioEngine } from '#lib/audio/engine.js';
 import { FakeAudioBackend } from '#lib/audio/fake-backend.js';
 import {
 	AudioEngineDisposedError,
+	AudioStalledError,
 	AudioUnlockError,
 	PlaybackCancelledError,
 	isPlaybackCancelled
@@ -36,12 +37,15 @@ function manualTimers() {
 function setup(options: ConstructorParameters<typeof FakeAudioBackend>[0] = {}) {
 	const backend = new FakeAudioBackend({ initialState: 'running', ...options });
 	const timers = manualTimers();
+	const wall = { ms: 0 };
 	const engine = createAudioEngine(backend, {
 		startDelayMs: 50,
 		setTimer: timers.setTimer,
-		clearTimer: timers.clearTimer
+		clearTimer: timers.clearTimer,
+		now: () => wall.ms,
+		stallTimeoutMs: 2000
 	});
-	return { backend, timers, engine };
+	return { backend, timers, engine, wall };
 }
 
 /** Lets promise continuations run. */
@@ -128,6 +132,49 @@ describe('completion', () => {
 		await playing;
 		expect(done).toBe(true);
 		expect(timers.count).toBe(0);
+	});
+});
+
+describe('stalled audio clock', () => {
+	it('fails with AudioStalledError when the audio clock does not advance', async () => {
+		const { backend, engine, timers, wall } = setup();
+		const playing = engine.play(minorThird);
+		await tick();
+		wall.ms += 1000;
+		timers.runDue();
+		await tick();
+		wall.ms += 1000;
+		timers.runDue();
+		await expect(playing).rejects.toBeInstanceOf(AudioStalledError);
+		expect(backend.cancelCalls).toBe(1);
+		expect(backend.live).toHaveLength(0);
+		expect(timers.count).toBe(0);
+	});
+
+	it('does not fail while the audio clock keeps advancing, even slowly', async () => {
+		const { backend, engine, timers, wall } = setup({ releaseTailSec: 0.4 });
+		const playing = engine.play(minorThird);
+		await tick();
+		for (let i = 0; i < 16; i++) {
+			wall.ms += 1500;
+			backend.advance(0.1);
+			timers.runDue();
+			await tick();
+		}
+		await expect(playing).resolves.toBeUndefined();
+	});
+
+	it('polls at least every 250 ms so a stall is noticed promptly', async () => {
+		const delays: number[] = [];
+		const backend = new FakeAudioBackend({ initialState: 'running' });
+		const engine = createAudioEngine(backend, {
+			setTimer: (_callback, ms) => delays.push(ms),
+			clearTimer: () => {}
+		});
+		void engine.play(scalePattern(60, [0, 2, 4, 5, 7, 9, 11], 'ascending')).catch(() => {});
+		await tick();
+		expect(delays).toEqual([250]);
+		engine.stop();
 	});
 });
 
@@ -223,6 +270,17 @@ describe('unlock', () => {
 		await expect(engine.play(minorThird)).rejects.toBeInstanceOf(AudioUnlockError);
 		expect(backend.scheduled).toHaveLength(0);
 		expect(backend.resumeCalls).toBe(2);
+	});
+
+	it('fails with AudioUnlockError when resume() never settles', async () => {
+		const { backend, engine, timers } = setup({ initialState: 'suspended', resumeHangs: true });
+		const playing = engine.play(minorThird);
+		await tick();
+		timers.runDue();
+		const error = await playing.catch((e: unknown) => e);
+		expect(error).toBeInstanceOf(AudioUnlockError);
+		expect(((error as Error).cause as Error).message).toMatch(/did not settle/);
+		expect(backend.scheduled).toHaveLength(0);
 	});
 
 	it('wraps a browser resume failure in AudioUnlockError', async () => {

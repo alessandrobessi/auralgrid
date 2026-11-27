@@ -1,0 +1,199 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`generator version snapshots > chord-recognition output is pinned to its version 1`] = `
+{
+  "catalogVersion": "1.0.0",
+  "question": {
+    "actualPlayback": "harmonic",
+    "audio": {
+      "durationMs": 1200,
+      "events": [
+        {
+          "durationMs": 1200,
+          "midiNotes": [
+            58,
+            61,
+            65,
+          ],
+          "startMs": 0,
+          "velocity": 0.8,
+        },
+      ],
+      "instrument": "synth",
+    },
+    "catalogVersion": "1.0.0",
+    "category": "chord",
+    "generatorVersion": "1.0.0",
+    "options": [
+      {
+        "id": "maj",
+        "label": "Major",
+      },
+      {
+        "id": "min",
+        "label": "Minor",
+      },
+    ],
+    "prompt": "Which chord do you hear?",
+    "rootMidi": 58,
+    "target": "min",
+  },
+  "version": "1.0.0",
+}
+`;
+
+exports[`generator version snapshots > interval-recognition output is pinned to its version 1`] = `
+{
+  "catalogVersion": "1.0.0",
+  "question": {
+    "actualPlayback": "ascending",
+    "audio": {
+      "durationMs": 1140,
+      "events": [
+        {
+          "durationMs": 540,
+          "midiNotes": [
+            55,
+          ],
+          "startMs": 0,
+          "velocity": 0.8,
+        },
+        {
+          "durationMs": 540,
+          "midiNotes": [
+            59,
+          ],
+          "startMs": 600,
+          "velocity": 0.8,
+        },
+      ],
+      "instrument": "synth",
+    },
+    "catalogVersion": "1.0.0",
+    "category": "interval",
+    "generatorVersion": "1.0.0",
+    "options": [
+      {
+        "id": "m3",
+        "label": "Minor third",
+      },
+      {
+        "id": "M3",
+        "label": "Major third",
+      },
+      {
+        "id": "P4",
+        "label": "Perfect fourth",
+      },
+      {
+        "id": "P5",
+        "label": "Perfect fifth",
+      },
+      {
+        "id": "P8",
+        "label": "Perfect octave",
+      },
+    ],
+    "prompt": "Which interval do you hear?",
+    "rootMidi": 55,
+    "target": "M3",
+  },
+  "version": "1.0.0",
+}
+`;
+
+exports[`generator version snapshots > scale-recognition output is pinned to its version 1`] = `
+{
+  "catalogVersion": "1.0.0",
+  "question": {
+    "actualPlayback": "ascending",
+    "audio": {
+      "durationMs": 4740,
+      "events": [
+        {
+          "durationMs": 540,
+          "midiNotes": [
+            55,
+          ],
+          "startMs": 0,
+          "velocity": 0.8,
+        },
+        {
+          "durationMs": 540,
+          "midiNotes": [
+            57,
+          ],
+          "startMs": 600,
+          "velocity": 0.8,
+        },
+        {
+          "durationMs": 540,
+          "midiNotes": [
+            58,
+          ],
+          "startMs": 1200,
+          "velocity": 0.8,
+        },
+        {
+          "durationMs": 540,
+          "midiNotes": [
+            60,
+          ],
+          "startMs": 1800,
+          "velocity": 0.8,
+        },
+        {
+          "durationMs": 540,
+          "midiNotes": [
+            62,
+          ],
+          "startMs": 2400,
+          "velocity": 0.8,
+        },
+        {
+          "durationMs": 540,
+          "midiNotes": [
+            63,
+          ],
+          "startMs": 3000,
+          "velocity": 0.8,
+        },
+        {
+          "durationMs": 540,
+          "midiNotes": [
+            65,
+          ],
+          "startMs": 3600,
+          "velocity": 0.8,
+        },
+        {
+          "durationMs": 540,
+          "midiNotes": [
+            67,
+          ],
+          "startMs": 4200,
+          "velocity": 0.8,
+        },
+      ],
+      "instrument": "synth",
+    },
+    "catalogVersion": "1.0.0",
+    "category": "scale",
+    "generatorVersion": "1.0.0",
+    "options": [
+      {
+        "id": "major",
+        "label": "Major (Ionian)",
+      },
+      {
+        "id": "natural-minor",
+        "label": "Natural minor (Aeolian)",
+      },
+    ],
+    "prompt": "Which scale do you hear?",
+    "rootMidi": 55,
+    "target": "natural-minor",
+  },
+  "version": "1.0.0",
+}
+`;

@@ -26,6 +26,15 @@ export default defineConfig({
 					environment: 'node',
 					include: ['tests/unit/**/*.{test,spec}.ts']
 				}
+			},
+			{
+				extends: './vite.config.ts',
+				test: {
+					// Server services and database against disposable SQLite files (never DATABASE_PATH).
+					name: 'integration',
+					environment: 'node',
+					include: ['tests/integration/**/*.{test,spec}.ts']
+				}
 			}
 		]
 	}

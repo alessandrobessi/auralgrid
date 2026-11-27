@@ -810,7 +810,7 @@ Build persistence in the first vertical slice rather than waiting until all exer
 - [x] **AG-005 — MIDI utilities.** Implement MIDI validation, transposition, frequency conversion, note display, eligible-root calculations. Acceptance: tests cover C4 = 60, A4 = 440 Hz, octave frequency doubling, descending offsets, invalid bounds.
 - [x] **AG-006 — Music catalogs.** Add every interval, scale, and chord from section 3, with stable IDs, versions, labels, and descriptions. Acceptance: tests verify expected arrays, uniqueness, aliases, and valid range of offsets.
 - [x] **AG-007 — Audio pattern builder.** Implement sequential and simultaneous timed events, upper tonic, ascending/descending/both patterns, and deterministic generation. Acceptance: event timing, note bounds, and turning notes pass unit tests.
-- [ ] **AG-008 — Browser audio adapter.** Implement Tone.js synth, unlock, play, replay, stop, volume, cancellation, disposal, and error state. Acceptance: audible basic notes and chords in manual desktop test; fake adapter tests verify lifecycle; server build does not initialize Web Audio.
+- [x] **AG-008 — Browser audio adapter.** Implement Tone.js synth, unlock, play, replay, stop, volume, cancellation, disposal, and error state. Acceptance: audible basic notes and chords in manual desktop test; fake adapter tests verify lifecycle; server build does not initialize Web Audio.
 - [x] **AG-009 — Library preview/developer harness.** Provide a simple route or component to play catalog examples. Acceptance: user can play a major scale, a minor third, and a minor seventh chord; no database activity is created.
 
 **Exit gate:** music tests pass, sample playback works, cancellation prevents overlapping questions, and manual audio observations are recorded.
@@ -819,12 +819,12 @@ Build persistence in the first vertical slice rather than waiting until all exer
 
 **Goal:** complete, persist, and resume a real interval training session.
 
-- [ ] **AG-010 — Shared exercise contracts.** Implement Zod config schemas, public/internal question DTOs, registry, injected RNG, and evaluator. Acceptance: invalid options, incompatible modes, and invalid root ranges are rejected; public DTO omits target.
-- [ ] **AG-011 — Database foundation.** Configure Drizzle and SQLite, initial migrations, profile seed, repositories, isolated test database. Acceptance: migrate a fresh database twice safely; foreign keys and unique constraints are tested; real data is ignored by Git.
-- [ ] **AG-012 — Session API.** Implement create/get/next/answer/finish endpoints with transactions and idempotency. Acceptance: duplicate submissions return one persisted result; changed answer returns conflict; restart preserves state; invalid options are rejected.
-- [ ] **AG-013 — Interval generator and presets.** Implement the interval catalog exercise with ascending, descending, harmonic, mixed playback and eligible-root logic. Acceptance: property-style tests verify every target, direction, boundary, and answer membership.
-- [ ] **AG-014 — Training UI and state machine.** Implement configuration, playback, feedback, score, next, finish, keyboard input, retry, and reload behavior. Acceptance: Playwright test completes an interval session with fake audio; server-backed reload restores progress.
-- [ ] **AG-015 — Session summary.** Show scored totals and results after completion or early finish. Acceptance: zero-attempt session has null accuracy; incomplete/completed status follows the rules in section 4.
+- [x] **AG-010 — Shared exercise contracts.** Implement Zod config schemas, public/internal question DTOs, registry, injected RNG, and evaluator. Acceptance: invalid options, incompatible modes, and invalid root ranges are rejected; public DTO omits target.
+- [x] **AG-011 — Database foundation.** Configure Drizzle and SQLite, initial migrations, profile seed, repositories, isolated test database. Acceptance: migrate a fresh database twice safely; foreign keys and unique constraints are tested; real data is ignored by Git.
+- [x] **AG-012 — Session API.** Implement create/get/next/answer/finish endpoints with transactions and idempotency. Acceptance: duplicate submissions return one persisted result; changed answer returns conflict; restart preserves state; invalid options are rejected.
+- [x] **AG-013 — Interval generator and presets.** Implement the interval catalog exercise with ascending, descending, harmonic, mixed playback and eligible-root logic. Acceptance: property-style tests verify every target, direction, boundary, and answer membership.
+- [x] **AG-014 — Training UI and state machine.** Implement configuration, playback, feedback, score, next, finish, keyboard input, retry, and reload behavior. Acceptance: Playwright test completes an interval session with fake audio; server-backed reload restores progress.
+- [x] **AG-015 — Session summary.** Show scored totals and results after completion or early finish. Acceptance: zero-attempt session has null accuracy; incomplete/completed status follows the rules in section 4.
 
 **Exit gate:** a real interval session works from browser to SQLite, survives restart, and has automated end-to-end coverage. Do not proceed until this vertical slice is stable.
 
@@ -832,10 +832,10 @@ Build persistence in the first vertical slice rather than waiting until all exer
 
 **Goal:** extend the common engine without duplicating training UI.
 
-- [ ] **AG-016 — Scale recognition.** Implement scale catalog, presets, full-octave patterns, ascending/descending/both/mixed modes, alias handling. Acceptance: tests verify every scale, root, upper tonic, and direction; play each scale manually at least once.
-- [ ] **AG-017 — Chord quality recognition.** Implement all listed chord qualities and root-position harmonic playback. Acceptance: each target produces the correct pitch offsets, options, and bounded notes; manual major/minor/seventh playback is distinguishable.
-- [ ] **AG-018 — Reusable configuration and UI.** Extend the exercise selection and configuration screens to all categories. Acceptance: all three categories use the same session workflow; no copy of the training state machine is introduced.
-- [ ] **AG-019 — Preset and generation tests.** Add balanced target selection tests, custom answer pool validation, and generator version snapshots. Acceptance: generated target is always present in the answer options; each preset works with at least two valid options.
+- [x] **AG-016 — Scale recognition.** Implement scale catalog, presets, full-octave patterns, ascending/descending/both/mixed modes, alias handling. Acceptance: tests verify every scale, root, upper tonic, and direction; play each scale manually at least once.
+- [x] **AG-017 — Chord quality recognition.** Implement all listed chord qualities and root-position harmonic playback. Acceptance: each target produces the correct pitch offsets, options, and bounded notes; manual major/minor/seventh playback is distinguishable.
+- [x] **AG-018 — Reusable configuration and UI.** Extend the exercise selection and configuration screens to all categories. Acceptance: all three categories use the same session workflow; no copy of the training state machine is introduced.
+- [x] **AG-019 — Preset and generation tests.** Add balanced target selection tests, custom answer pool validation, and generator version snapshots. Acceptance: generated target is always present in the answer options; each preset works with at least two valid options.
 
 **Exit gate:** interval, scale, and chord sessions can all be completed and persisted using the same API and UI.
 

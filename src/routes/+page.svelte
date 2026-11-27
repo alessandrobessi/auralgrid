@@ -6,12 +6,12 @@
 
 <PageHeader title="Overview" description="Train your ear. Measure your progress." />
 
-<StatusNotice heading="No training data yet" plannedIn="M03–M06">
+<StatusNotice heading="Dashboard coming soon" plannedIn="M06">
 	<p>
-		Exercises are not available in this version, so no training has been recorded. Activity grids,
-		accuracy, streaks, and recent sessions will appear here once real sessions are saved.
+		Training is available: every answer is saved as you go. Activity grids, accuracy, and streaks
+		will appear on this page in milestone M06; until then, each session ends with its own summary.
 	</p>
 	<p>
-		<a href={resolve('/train')} class="btn btn-primary">Go to Train</a>
+		<a href={resolve('/train')} class="btn btn-primary">Start training</a>
 	</p>
 </StatusNotice>

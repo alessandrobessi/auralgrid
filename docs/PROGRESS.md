@@ -5,29 +5,152 @@ Architecture decisions: [`adr/`](adr/README.md).
 
 ## Status overview
 
-| Milestone                           | Status                                                                 |
-| ----------------------------------- | ---------------------------------------------------------------------- |
-| M01 — Project foundation            | Complete (exit gate met; CI green on GitHub)                           |
-| M02 — Music domain and audio engine | Implemented and verified automatically; awaiting manual listening test |
-| M03–M12                             | Not started                                                            |
+| Milestone                           | Status                                                                          |
+| ----------------------------------- | ------------------------------------------------------------------------------- |
+| M01 — Project foundation            | Complete                                                                        |
+| M02 — Music domain and audio engine | Complete (manual audio check: desktop Chrome, reported by the maintainer)       |
+| M03 — Interval vertical slice       | Complete locally; CI replayed in a Linux container; not yet committed or pushed |
+| M04 — Scale and chord exercises     | Complete locally; CI replayed in a Linux container; not yet committed or pushed |
+| M05–M12                             | Not started                                                                     |
 
-| Issue  | Title                             | Status                                                                 |
-| ------ | --------------------------------- | ---------------------------------------------------------------------- |
-| AG-001 | Bootstrap project                 | Complete                                                               |
-| AG-002 | Establish quality gates           | Complete (CI run 45998214072 passed)                                   |
-| AG-003 | Application shell                 | Complete                                                               |
-| AG-004 | Architecture documentation        | Complete                                                               |
-| AG-005 | MIDI utilities                    | Complete                                                               |
-| AG-006 | Music catalogs                    | Complete                                                               |
-| AG-007 | Audio pattern builder             | Complete                                                               |
-| AG-008 | Browser audio adapter             | Implemented; manual desktop listening test outstanding (see checklist) |
-| AG-009 | Library preview/developer harness | Complete                                                               |
+| Issue  | Title                             | Status                                                     |
+| ------ | --------------------------------- | ---------------------------------------------------------- |
+| AG-001 | Bootstrap project                 | Complete                                                   |
+| AG-002 | Establish quality gates           | Complete                                                   |
+| AG-003 | Application shell                 | Complete                                                   |
+| AG-004 | Architecture documentation        | Complete                                                   |
+| AG-005 | MIDI utilities                    | Complete                                                   |
+| AG-006 | Music catalogs                    | Complete                                                   |
+| AG-007 | Audio pattern builder             | Complete                                                   |
+| AG-008 | Browser audio adapter             | Complete (stall and unlock-timeout hardening added in M03) |
+| AG-009 | Library preview/developer harness | Complete                                                   |
+| AG-010 | Shared exercise contracts         | Complete                                                   |
+| AG-011 | Database foundation               | Complete                                                   |
+| AG-012 | Session API                       | Complete                                                   |
+| AG-013 | Interval generator and presets    | Complete                                                   |
+| AG-014 | Training UI and state machine     | Complete                                                   |
+| AG-015 | Session summary                   | Complete                                                   |
+| AG-016 | Scale recognition                 | Complete (manual listening of each scale outstanding)      |
+| AG-017 | Chord quality recognition         | Complete (manual listening check outstanding)              |
+| AG-018 | Reusable configuration and UI     | Complete                                                   |
+| AG-019 | Preset and generation tests       | Complete                                                   |
+
+## 2026-11-27 — M03 / AG-010–AG-015 and M04 / AG-016–AG-019
+
+- **Status:** all ten issues implemented, with their automated acceptance criteria passing. Two
+  AG-016/AG-017 acceptance items are manual listening checks ("play each scale manually at least
+  once"; "major/minor/seventh playback is distinguishable"); see the checklist below.
+  The roadmap marks AG-016 and AG-017 complete for their automated criteria only. M03 exit gate:
+  met. M04 exit gate: met (all three categories complete and persist through the same API and UI).
+
+### Fix carried over from M02: CI was red after the M02 push
+
+- CI run 46001078452 failed: Linux Firefox's real-audio library tests timed out. Reproduced in a
+  `node:24.22.3` container. Firefox's `AudioContext.resume()` never settles without an audio
+  device, so the engine waited forever and the UI stayed on "Playing".
+- Product fixes, with unit tests: an **unlock timeout** (3 s → `AudioUnlockError`) and an
+  **audio-clock stall watchdog** (no clock progress for 2 s → `AudioStalledError`, with notes
+  cancelled). The library shows "Audio unavailable" with Retry instead of hanging.
+- CI fix: the browser job starts a PulseAudio null sink, so Firefox has an output device. The
+  real-audio library tests then pass on Linux (verified in the container).
+
+### Changes
+
+- **AG-010** `src/lib/core/exercises/` (types, common validation, registry, presets, balanced
+  scheduler), `src/lib/core/random.ts` (seeded RNG), `src/lib/contracts/` (Zod configuration and
+  request schemas, DTOs). Public questions carry no target.
+- **AG-011** `src/lib/server/db/` (Drizzle schema with CHECK/UNIQUE/FK constraints and the
+  required indexes, connection with foreign keys, WAL, and busy timeout, migrator, idempotent
+  profile and exercise seeding). Migration `drizzle/0000_init.sql`; `npm run db:migrate`,
+  `npm run db:generate`; `src/env.ts` (`DATABASE_PATH`, `DEFAULT_TIMEZONE`); `init` server hook.
+  Driver decision: ADR 0007.
+- **AG-012** `src/lib/server/services/training.ts` and `/api/v1/sessions` (create, get, next,
+  answers, finish). IMMEDIATE transactions and idempotency throughout. The error format is
+  `{ error: { code, message, details? } }`. A same-origin check guards API mutations.
+- **AG-013** Interval exercise: ascending, descending, harmonic, and mixed playback, eligible-root
+  logic, harmonic unison excluded, and presets "Basic intervals" and "All simple intervals".
+- **AG-014** The `TrainingSession` runes state machine, API client, and active-time response timer.
+  `/train` (catalog, Resume), `/train/[exercise]` (configuration form), and `/sessions/[id]`
+  (training view). Keyboard shortcuts: Space to play, 1–9 to answer, Enter for next. A failed save
+  can be retried, and a reload restores the session.
+- **AG-015** Session summary: score, accuracy (`—` with no answers), median response time with its
+  sample count, per-structure table, missed questions, status explanation, and "Repeat this
+  configuration".
+- **AG-016** Scale exercise: all 13 scales, ascending, descending, up-and-down, and mixed
+  playback, the upper tonic with no doubled turning note, and aliases never offered as answers.
+  Four presets.
+- **AG-017** Chord exercise: all 12 qualities, root-position harmonic playback, and three presets.
+  Arpeggios are not offered until AG-044.
+- **AG-018** No new UI or state machine: the registry-driven configuration form and training view
+  serve all three categories.
+- **AG-019** Tests: every preset is valid and balanced, the target is always an option, custom
+  pools are validated across categories, and generator output is pinned by snapshots.
+- Docs: ADR 0007 (database driver, migrations, startup) and ADR 0008 (training workflow decisions),
+  plus README, `.env.example`, and CI (integration tests and PulseAudio).
+
+### Tests executed and actual results (2026-11-27, Node 24.22.3)
+
+| Check                                    | Result                                                                                                                                                                                                        |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run verify` (macOS)                 | Exit 0: types 0 errors and 0 warnings, lint clean, format clean, build OK                                                                                                                                     |
+| Unit tests                               | 13 files, 158 passed                                                                                                                                                                                          |
+| Integration tests                        | 2 files, 36 passed (temporary SQLite files)                                                                                                                                                                   |
+| Browser tests (macOS)                    | 105 passed, 3 skipped (the static server-bundle check runs once, in Chromium)                                                                                                                                 |
+| Full CI replay in `node:24.22.3` (Linux) | `npm ci` + `verify` + all four browser projects with PulseAudio: 158 + 36 unit/integration; 105 passed, 3 skipped                                                                                             |
+| HTTP smoke test (production server)      | 201/200 create idempotency, idempotent next, duplicate answer 200, changed answer 409, malformed 400, missing 404, cross-origin 403, invalid config 400 with details, state preserved across a server restart |
+| Mutation checks                          | Removing duplicate-answer handling → 2 integration failures; removing outstanding-question reuse → 3 failures                                                                                                 |
+| Visual review                            | Configuration form, question, feedback, summary, and Train catalog in light, dark, and 360 px mobile                                                                                                          |
+
+Browser workflow coverage (silent audio, 4 projects): a complete 10-question interval session, a
+complete scale session, and a complete chord session (E2E-02/03/04); keyboard-only operation; reload
+after an answer and with an unanswered question, with no duplicates (E2E-05); a failed save
+followed by a retry produces one attempt (E2E-06); early finish → Incomplete, no answers →
+Abandoned with accuracy `—` (E2E-07); Resume from Train; invalid configurations cannot start;
+404 for unknown exercises and sessions.
+
+Bugs found by these tests and fixed: the training view subscribed to `document` during SSR (500
+on a direct load of `/sessions/[id]`); the same-origin check compared full origins, but
+adapter-node assumes `https` (fixed by comparing hosts, unit-tested).
+
+### Decisions or deviations
+
+- ADR 0007: stable drizzle-orm 0.45.4 + better-sqlite3 13.2.0 (bundled prebuilt binaries;
+  `allowScripts` denies its unnecessary `node-gyp` script). `node:sqlite` is supported only by
+  Drizzle 1.0 RC.
+- ADR 0008: pure generators (IDs added by the service); balanced block scheduler; harmonic unison
+  never generated; options in catalog order; playable range A0–C8; host-based origin check;
+  silent audio engine for tests; null response time after a reload.
+- SvelteKit 3 specifics: env via `src/env.ts` + `$app/env/private`; hook types from
+  `@sveltejs/kit/hooks`; `handleError` receives a `kind` discriminant.
+- `npm start` and `npm run db:migrate` load `.env` if present (Node's `process.loadEnvFile`);
+  the environment takes precedence.
+
+### Manual audio checklist for M04 (outstanding — requires a listener)
+
+- [ ] Play each of the 13 scales at least once (Library, or a Modes / Pentatonic and blues session).
+- [ ] Major, minor, and seventh chords are distinguishable in a "Seventh chords" session.
+- [ ] Optional: Firefox and Safari desktop; mobile Safari/Chrome unlock on first tap.
+
+### Known limitations
+
+- Active session duration is not measured (`null`): AG-021 (M05). Replay counts after a reload only
+  include plays since the reload.
+- No dashboard, history, statistics, or settings yet (M05–M07). Volume is not persisted.
+- `npm audit`: 4 moderate advisories in esbuild ≤ 0.24, pulled in by dev-only drizzle-kit and
+  affecting esbuild's dev server, which is not used (ADR 0007).
+- The Train nav item is not highlighted on `/sessions/[id]` pages.
+- CI on GitHub is still red from the M02 push until these changes are pushed.
+
+### Next issue
+
+- Maintainer: approve committing and pushing (this also turns CI green again).
+- Then **M05 / AG-020 — Lifecycle and concurrency hardening.**
 
 ## 2026-11-27 — M02 / AG-005–AG-009
 
-- **Status:** AG-005, AG-006, AG-007, and AG-009 complete. AG-008 is implemented and passes all
-  automated tests, but its acceptance criterion "audible basic notes and chords in manual desktop
-  test" needs a human listener. The M02 exit gate needs the manual audio observations below.
+- **Status:** complete. The manual audio check was reported by the maintainer on 2026-11-27:
+  "audio works fine in Chrome" (desktop). This closes AG-008 and the M02 exit gate. Other browsers
+  and mobile devices have not been checked by ear.
 
 ### Changes
 
@@ -86,7 +209,9 @@ the selected root is used. Completion is confirmed on the audio clock, so these 
 AudioContext actually started and advanced in each engine. The server build check confirms that
 no server module imports `tone` or loads the Tone backend chunk.
 
-### Manual audio checklist (outstanding — requires a listener)
+### Manual audio checklist (M02)
+
+Result: the maintainer reported that audio works fine in desktop Chrome (2026-11-27).
 
 Run `npm run dev`, open `/library`, and record browser/OS, then check:
 

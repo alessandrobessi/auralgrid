@@ -2,15 +2,18 @@
  * Primary application navigation.
  *
  * Pure module: no Svelte, browser, or server imports, so it can be unit-tested and shared
- * between the layout and any future navigation surfaces. The `RouteId` import is type-only
+ * between the layout and any future navigation surfaces. The `PageRouteId` import is type-only
  * and erased at build time; it makes a link to a non-existent route a type error.
  */
 
-import type { RouteId } from '$app/types';
+import type { PageRouteId } from '$app/types';
+
+/** Page routes without parameters (e.g. `/train`, not `/sessions/[id]`). */
+export type StaticPageRoute = Exclude<PageRouteId, `${string}[${string}`>;
 
 export interface NavItem {
 	/** Route without parameters, without a trailing slash (except the root). */
-	readonly href: RouteId;
+	readonly href: StaticPageRoute;
 	readonly label: string;
 }
 

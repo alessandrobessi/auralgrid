@@ -3,7 +3,10 @@
 declare global {
 	namespace App {
 		// interface Error {}
-		// interface Locals {}
+		interface Locals {
+			/** The local profile, resolved by the server; never chosen by the client. */
+			userId: string;
+		}
 		// interface PageData {}
 		// interface PageState {}
 		// interface Platform {}

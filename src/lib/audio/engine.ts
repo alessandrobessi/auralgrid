@@ -12,6 +12,7 @@
 import { assertValidPattern, type AudioPattern } from '#lib/core/music/patterns.js';
 import {
 	AudioEngineDisposedError,
+	AudioStalledError,
 	AudioUnlockError,
 	PlaybackCancelledError,
 	type AudioBackend,
@@ -24,7 +25,19 @@ export interface EngineOptions {
 	startDelayMs?: number;
 	setTimer?: (callback: () => void, ms: number) => unknown;
 	clearTimer?: (handle: unknown) => void;
+	/** Monotonic wall clock in ms, used only to detect a stalled audio clock. */
+	now?: () => number;
+	/**
+	 * Wall-clock time without any audio-clock progress after which playback fails with
+	 * `AudioStalledError` (no output device, OS audio interruption). Default 2000 ms.
+	 */
+	stallTimeoutMs?: number;
+	/** Maximum wait for the backend to resume before failing with `AudioUnlockError`. Default 3000 ms. */
+	unlockTimeoutMs?: number;
 }
+
+/** Completion is polled at least this often, so a stall is noticed promptly. */
+const MAX_POLL_MS = 250;
 
 function toError(error: unknown): Error {
 	return error instanceof Error ? error : new Error('Audio playback failed', { cause: error });
@@ -39,6 +52,9 @@ export function createAudioEngine(backend: AudioBackend, options: EngineOptions 
 	const setTimer = options.setTimer ?? ((callback, ms) => setTimeout(callback, ms));
 	const clearTimer =
 		options.clearTimer ?? ((handle) => clearTimeout(handle as ReturnType<typeof setTimeout>));
+	const now = options.now ?? (() => performance.now());
+	const stallTimeoutMs = options.stallTimeoutMs ?? 2000;
+	const unlockTimeoutMs = options.unlockTimeoutMs ?? 3000;
 
 	// Read through a function: the state changes asynchronously, so it must not be narrowed.
 	const stateOf = (): AudioBackendState => backend.state;
@@ -48,10 +64,22 @@ export function createAudioEngine(backend: AudioBackend, options: EngineOptions 
 	async function unlock(): Promise<void> {
 		if (disposed) throw new AudioEngineDisposedError();
 		if (stateOf() === 'running') return;
+		let timeout: unknown = undefined;
 		try {
-			await backend.resume();
+			// Some browsers never settle `resume()` when no audio device is available.
+			await Promise.race([
+				backend.resume(),
+				new Promise<never>((_, reject) => {
+					timeout = setTimer(
+						() => reject(new Error(`resume() did not settle within ${unlockTimeoutMs} ms`)),
+						unlockTimeoutMs
+					);
+				})
+			]);
 		} catch (cause) {
 			throw new AudioUnlockError('Audio could not be started by the browser', { cause });
+		} finally {
+			if (timeout !== undefined) clearTimer(timeout);
 		}
 		const state = stateOf();
 		if (state !== 'running') {
@@ -114,11 +142,25 @@ export function createAudioEngine(backend: AudioBackend, options: EngineOptions 
 					);
 				}
 				const end = origin + pattern.durationMs / 1000 + backend.releaseTailSec;
+				let lastAudioTime = backend.currentTime();
+				let lastProgressAt = now();
 				const checkCompletion = () => {
 					if (settled) return;
-					const remainingSec = end - backend.currentTime();
+					const audioTime = backend.currentTime();
+					if (audioTime > lastAudioTime) {
+						lastAudioTime = audioTime;
+						lastProgressAt = now();
+					} else if (now() - lastProgressAt >= stallTimeoutMs) {
+						backend.cancelAll();
+						settle(new AudioStalledError());
+						return;
+					}
+					const remainingSec = end - audioTime;
 					if (remainingSec <= 0) settle();
-					else timer = setTimer(checkCompletion, Math.ceil(remainingSec * 1000) + 5);
+					else {
+						const waitMs = Math.min(Math.ceil(remainingSec * 1000) + 5, MAX_POLL_MS);
+						timer = setTimer(checkCompletion, waitMs);
+					}
 				};
 				checkCompletion();
 			};

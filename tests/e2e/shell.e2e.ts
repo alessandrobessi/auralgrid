@@ -1,12 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 
 const routes = [
-	{ path: '/', heading: 'Overview', nav: 'Overview' },
-	{ path: '/train', heading: 'Train', nav: 'Train' },
-	{ path: '/statistics', heading: 'Statistics', nav: 'Statistics' },
-	{ path: '/history', heading: 'History', nav: 'History' },
-	{ path: '/library', heading: 'Library', nav: 'Library' },
-	{ path: '/settings', heading: 'Settings', nav: 'Settings' }
+	{ path: '/', heading: 'Overview', nav: 'Overview', notice: true },
+	{ path: '/train', heading: 'Train', nav: 'Train', notice: false },
+	{ path: '/statistics', heading: 'Statistics', nav: 'Statistics', notice: true },
+	{ path: '/history', heading: 'History', nav: 'History', notice: true },
+	{ path: '/library', heading: 'Library', nav: 'Library', notice: true },
+	{ path: '/settings', heading: 'Settings', nav: 'Settings', notice: true }
 ] as const;
 
 /** Collects console errors and uncaught page errors for the lifetime of the page. */
@@ -25,7 +25,7 @@ async function waitForHydration(page: Page) {
 }
 
 for (const route of routes) {
-	test(`${route.path} renders its status without errors`, async ({ page }) => {
+	test(`${route.path} renders without errors`, async ({ page }) => {
 		const errors = trackErrors(page);
 		const response = await page.goto(route.path);
 
@@ -33,7 +33,7 @@ for (const route of routes) {
 		await waitForHydration(page);
 		await expect(page.getByRole('heading', { level: 1, name: route.heading })).toBeVisible();
 		await expect(page).toHaveTitle(`${route.heading} · AuralGrid`);
-		await expect(page.getByTestId('status-notice')).toBeVisible();
+		await expect(page.getByTestId('status-notice')).toHaveCount(route.notice ? 1 : 0);
 		await expect(
 			page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: route.nav })
 		).toHaveAttribute('aria-current', 'page');

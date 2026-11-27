@@ -6,6 +6,7 @@
 
 import type { AudioPattern } from '#lib/core/music/patterns.js';
 import {
+	AudioStalledError,
 	AudioUnlockError,
 	DEFAULT_VOLUME,
 	isPlaybackCancelled,
@@ -72,7 +73,9 @@ export class PreviewPlayer {
 			this.#fail(
 				error instanceof AudioUnlockError
 					? 'Your browser did not allow audio to start. Select Retry to try again.'
-					: 'Playback failed. Select Retry to try again.'
+					: error instanceof AudioStalledError
+						? 'Audio output is not running. Check your sound device, then select Retry.'
+						: 'Playback failed. Select Retry to try again.'
 			);
 		}
 	}

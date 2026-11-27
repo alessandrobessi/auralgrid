@@ -19,6 +19,8 @@ export interface FakeBackendOptions {
 	/** State reached after `resume`; use 'suspended' to simulate a refused unlock. */
 	stateAfterResume?: AudioBackendState;
 	resumeError?: Error;
+	/** Simulates a browser whose resume() promise never settles. */
+	resumeHangs?: boolean;
 	releaseTailSec?: number;
 }
 
@@ -35,16 +37,19 @@ export class FakeAudioBackend implements AudioBackend {
 
 	readonly #stateAfterResume: AudioBackendState;
 	readonly #resumeError: Error | undefined;
+	readonly #resumeHangs: boolean;
 
 	constructor(options: FakeBackendOptions = {}) {
 		this.state = options.initialState ?? 'suspended';
 		this.releaseTailSec = options.releaseTailSec ?? 0.4;
 		this.#stateAfterResume = options.stateAfterResume ?? 'running';
 		this.#resumeError = options.resumeError;
+		this.#resumeHangs = options.resumeHangs ?? false;
 	}
 
 	resume(): Promise<void> {
 		this.resumeCalls++;
+		if (this.#resumeHangs) return new Promise(() => {});
 		if (this.#resumeError) return Promise.reject(this.#resumeError);
 		this.state = this.#stateAfterResume;
 		return Promise.resolve();
