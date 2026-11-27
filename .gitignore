@@ -1,0 +1,35 @@
+node_modules
+
+# Output
+.output
+/.svelte-kit
+/build
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Env (never commit secrets)
+.env
+.env.*
+!.env.example
+
+# Vite
+vite.config.js.timestamp-*
+vite.config.ts.timestamp-*
+
+# Tests
+test-results
+playwright-report
+blob-report
+coverage
+
+# Local application data: SQLite databases, WAL/SHM files, backups
+/data/
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.db
+*.db-shm
+*.db-wal
+/backups/

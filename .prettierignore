@@ -1,0 +1,19 @@
+# Package Managers
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+bun.lock
+bun.lockb
+
+# Miscellaneous
+/static/
+
+# Generated / local output
+/build/
+/.svelte-kit/
+/data/
+test-results/
+playwright-report/
+
+# Maintainer-authored specification: edit by hand only, never reformat
+/docs/ROADMAP.md

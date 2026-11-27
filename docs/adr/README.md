@@ -1,0 +1,14 @@
+# Architecture decision records
+
+Each record captures one significant decision, its context, and its consequences. Records are
+immutable once accepted; a changed decision gets a new record that supersedes the old one.
+
+| ADR                                             | Title                                         | Status   |
+| ----------------------------------------------- | --------------------------------------------- | -------- |
+| [0001](0001-single-user-private-deployment.md)  | Single-user, private self-hosted deployment   | Accepted |
+| [0002](0002-sqlite-persistence.md)              | SQLite persistence with Drizzle migrations    | Accepted |
+| [0003](0003-server-side-question-generation.md) | Server-side question generation and scoring   | Accepted |
+| [0004](0004-browser-only-audio-engine.md)       | Browser-only audio engine behind an interface | Accepted |
+| [0005](0005-toolchain-and-runtime.md)           | Toolchain, runtime, and project conventions   | Accepted |
+
+Template: Context → Decision → Consequences, with a date and status.
