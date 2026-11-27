@@ -7,8 +7,9 @@ intervals, scales, and chords; records every answer in a local database; and tur
 into activity grids, statistics, and practice recommendations. No subscription, external API, or
 AI service is needed.
 
-> **Status: early development (milestone M01 — project foundation).** The application shell,
-> tooling, and documentation exist. **No exercises are available yet** and no training data is
+> **Status: early development (milestone M02 — music domain and audio engine).** The music
+> theory catalog, pattern builder, and browser audio engine exist, and the Library page can play
+> every interval, scale, and chord. **No exercises are available yet** and no training data is
 > stored. See [`docs/PROGRESS.md`](docs/PROGRESS.md) for the current state and
 > [`docs/ROADMAP.md`](docs/ROADMAP.md) for the full specification and plan.
 
@@ -20,7 +21,7 @@ AI service is needed.
 | Styling       | Tailwind CSS 4 with CSS custom-property theme tokens (`src/app.css`)   |
 | Runtime       | Node.js 24 LTS, `@sveltejs/adapter-node` (long-running Node server)    |
 | Persistence   | SQLite + Drizzle ORM — _planned for M03_                               |
-| Audio         | Tone.js over the Web Audio API, browser only — _planned for M02_       |
+| Audio         | Tone.js 15 over the Web Audio API, browser only (ADR 0004, 0006)       |
 | Tests         | Vitest (unit), Playwright (Chromium, Firefox, WebKit, mobile Chromium) |
 | Quality gates | ESLint, Prettier, `svelte-check`, GitHub Actions CI                    |
 
@@ -109,10 +110,12 @@ src/
   app.css            theme tokens and base styles
   app.html           HTML template
   lib/
+    core/music/      MIDI utilities, structure catalog, audio pattern builder (pure)
+    audio/           audio engine, Tone.js backend (browser only), fake backend, preview player
     navigation.ts    primary navigation (pure, unit-tested)
     components/ui/   shared UI components
     assets/          bundled assets (favicon)
-  routes/            pages: /, /train, /statistics, /history, /library, /settings
+  routes/            pages: /, /train, /statistics, /history, /library (listening preview), /settings
 tests/
   unit/              Vitest unit tests
   e2e/               Playwright browser tests

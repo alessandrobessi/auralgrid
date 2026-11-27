@@ -797,7 +797,7 @@ Build persistence in the first vertical slice rather than waiting until all exer
 **Goal:** runnable repository with reproducible development and CI workflows.
 
 - [x] **AG-001 — Bootstrap project.** Initialize minimal SvelteKit + Svelte 5 + strict TypeScript; select npm; pin supported Node version; commit lockfile. Acceptance: clean checkout can install dependencies and start the dev server using documented commands.
-- [ ] **AG-002 — Establish quality gates.** Configure formatter, linter, Svelte/type checking, Vitest, Playwright, and CI. Acceptance: a baseline test passes; CI runs lint, format check, type check, unit tests, and build; add browser test job or documented command.
+- [x] **AG-002 — Establish quality gates.** Configure formatter, linter, Svelte/type checking, Vitest, Playwright, and CI. Acceptance: a baseline test passes; CI runs lint, format check, type check, unit tests, and build; add browser test job or documented command.
 - [x] **AG-003 — Application shell.** Implement navigation, theme tokens, responsive layout, base button/input styles, empty home/train/statistics pages that clearly state their status. Acceptance: pages render without console or SSR errors and keyboard navigation works.
 - [x] **AG-004 — Architecture documentation.** Record ADRs for single-user deployment, SQLite, server-side question generation, and audio separation. Create README, roadmap, progress log, `.env.example`, and `.gitignore`. Acceptance: contributor can understand the stack and data location without inspecting source code.
 
@@ -807,11 +807,11 @@ Build persistence in the first vertical slice rather than waiting until all exer
 
 **Goal:** generate valid musical structures and play them reliably in a browser.
 
-- [ ] **AG-005 — MIDI utilities.** Implement MIDI validation, transposition, frequency conversion, note display, eligible-root calculations. Acceptance: tests cover C4 = 60, A4 = 440 Hz, octave frequency doubling, descending offsets, invalid bounds.
-- [ ] **AG-006 — Music catalogs.** Add every interval, scale, and chord from section 3, with stable IDs, versions, labels, and descriptions. Acceptance: tests verify expected arrays, uniqueness, aliases, and valid range of offsets.
-- [ ] **AG-007 — Audio pattern builder.** Implement sequential and simultaneous timed events, upper tonic, ascending/descending/both patterns, and deterministic generation. Acceptance: event timing, note bounds, and turning notes pass unit tests.
+- [x] **AG-005 — MIDI utilities.** Implement MIDI validation, transposition, frequency conversion, note display, eligible-root calculations. Acceptance: tests cover C4 = 60, A4 = 440 Hz, octave frequency doubling, descending offsets, invalid bounds.
+- [x] **AG-006 — Music catalogs.** Add every interval, scale, and chord from section 3, with stable IDs, versions, labels, and descriptions. Acceptance: tests verify expected arrays, uniqueness, aliases, and valid range of offsets.
+- [x] **AG-007 — Audio pattern builder.** Implement sequential and simultaneous timed events, upper tonic, ascending/descending/both patterns, and deterministic generation. Acceptance: event timing, note bounds, and turning notes pass unit tests.
 - [ ] **AG-008 — Browser audio adapter.** Implement Tone.js synth, unlock, play, replay, stop, volume, cancellation, disposal, and error state. Acceptance: audible basic notes and chords in manual desktop test; fake adapter tests verify lifecycle; server build does not initialize Web Audio.
-- [ ] **AG-009 — Library preview/developer harness.** Provide a simple route or component to play catalog examples. Acceptance: user can play a major scale, a minor third, and a minor seventh chord; no database activity is created.
+- [x] **AG-009 — Library preview/developer harness.** Provide a simple route or component to play catalog examples. Acceptance: user can play a major scale, a minor third, and a minor seventh chord; no database activity is created.
 
 **Exit gate:** music tests pass, sample playback works, cancellation prevents overlapping questions, and manual audio observations are recorded.
 

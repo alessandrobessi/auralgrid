@@ -53,5 +53,8 @@
 	},
 	"allowScripts": {
 		"fsevents": false
+	},
+	"dependencies": {
+		"tone": "15.1.22"
 	}
 }
