@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 const routes = [
-	{ path: '/', heading: 'Overview', nav: 'Overview', notice: true },
+	{ path: '/', heading: 'Overview', nav: 'Overview', notice: false },
 	{ path: '/train', heading: 'Train', nav: 'Train', notice: false },
 	{ path: '/statistics', heading: 'Statistics', nav: 'Statistics', notice: true },
 	{ path: '/history', heading: 'History', nav: 'History', notice: false },

@@ -14,5 +14,6 @@ immutable once accepted; a changed decision gets a new record that supersedes th
 | [0007](0007-database-driver-migrations-and-startup.md)  | Database driver, migrations, and startup       | Accepted |
 | [0008](0008-training-workflow-implementation.md)        | Training workflow implementation decisions     | Accepted |
 | [0009](0009-persistence-hardening-time-and-settings.md) | Persistence hardening, time, history, settings | Accepted |
+| [0010](0010-activity-grids-and-dashboard.md)            | Activity grids and dashboard                   | Accepted |
 
 Template: Context → Decision → Consequences, with a date and status.

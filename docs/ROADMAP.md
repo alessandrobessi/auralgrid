@@ -855,9 +855,9 @@ Build persistence in the first vertical slice rather than waiting until all exer
 
 **Goal:** deliver the primary product loop with a real GitHub-style dashboard.
 
-- [ ] **AG-025 — Activity queries.** Implement daily counts, correct counts, category totals, active days, and streaks. Acceptance: known seeded data produces exact daily and category totals; zero/no-data states are correct.
-- [ ] **AG-026 — Activity grid component.** Implement Monday-aligned seven-row grids, selected time period, fixed buckets, tooltips/tap, keyboard focus, date details. Acceptance: overall and three category grids align on identical dates; tests cover leap year, boundary weeks, and empty days.
-- [ ] **AG-027 — Dashboard summaries.** Add KPI cards, recent sessions, quick start, and resume. Acceptance: all metrics use actual data; recent sessions and grid details link to the correct records.
+- [x] **AG-025 — Activity queries.** Implement daily counts, correct counts, category totals, active days, and streaks. Acceptance: known seeded data produces exact daily and category totals; zero/no-data states are correct.
+- [x] **AG-026 — Activity grid component.** Implement Monday-aligned seven-row grids, selected time period, fixed buckets, tooltips/tap, keyboard focus, date details. Acceptance: overall and three category grids align on identical dates; tests cover leap year, boundary weeks, and empty days.
+- [x] **AG-027 — Dashboard summaries.** Add KPI cards, recent sessions, quick start, and resume. Acceptance: all metrics use actual data; recent sessions and grid details link to the correct records.
 - [ ] **AG-028 — MVP verification.** Run full tests/build, verify clean install, run manual audio test, and write setup instructions. Acceptance: new user can start the app, complete all three exercises, restart the server, and see correct history and grids.
 
 **Exit gate / MVP:** tag locally or prepare release notes for `v0.1.0` only after successful verification. Do not publish without authorization. The user can use the application for real daily practice from this milestone onward.

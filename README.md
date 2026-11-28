@@ -7,12 +7,13 @@ intervals, scales, and chords; records every answer in a local database; and tur
 into activity grids, statistics, and practice recommendations. No subscription, external API, or
 AI service is needed.
 
-> **Status: early development (milestones M01–M05 implemented).** You can practise interval,
-> scale, and chord recognition with presets or custom settings; every answer is saved to SQLite
-> and each session ends with a summary. History lists every session with filters, details, and
-> replay of past questions; Settings stores theme, timezone, default session length, and volume.
-> The dashboard (activity grids) and statistics are not built yet. See [`docs/PROGRESS.md`](docs/PROGRESS.md) for the current state and
-> [`docs/ROADMAP.md`](docs/ROADMAP.md) for the full specification and plan.
+> **Status: MVP candidate (milestones M01–M06 implemented).** You can practise interval, scale,
+> and chord recognition with presets or custom settings. Every answer is saved to SQLite. The
+> Overview dashboard shows activity grids (overall and per category), accuracy, active days,
+> streaks, practice time, recent sessions, and Resume. History lists every session with details
+> and replay; Settings stores theme, timezone, default session length, and volume. Statistics
+> (M07) and later features are not built yet. See [`docs/PROGRESS.md`](docs/PROGRESS.md) for the
+> current state and [`docs/ROADMAP.md`](docs/ROADMAP.md) for the full specification and plan.
 
 ## Stack
 
@@ -45,8 +46,19 @@ npm ci             # install exact locked dependencies
 npm run dev        # development server on http://localhost:5173
 ```
 
-Open http://localhost:5173/train, pick a preset, and start a session. The database is created and
-migrated automatically on first start at `./data/auralgrid.sqlite`.
+Open http://localhost:5173. The database is created and migrated automatically on first start at
+`./data/auralgrid.sqlite`, and the Overview shows empty activity grids with a **Start training**
+button.
+
+First session:
+
+1. Choose an exercise under **Quick start** (or **Train** for every preset and custom setup).
+2. Press **Start session**, then **Play** (the first click unlocks browser audio). Answer with a
+   click or the number keys; **Next question** continues.
+3. At the end (or after **Finish**), the summary shows your score. Back on **Overview**, today's
+   square in the grids counts your answers; select a square for the day's details.
+
+Set your timezone in **Settings**: days in the grids and History follow it.
 
 Optional configuration: copy `.env.example` to `.env` (see [Data location](#data-location)).
 
@@ -94,6 +106,9 @@ npm run test:e2e -- --project=chromium           # a single browser
 temporary database. Locally an already-running server on that port is reused. On Linux,
 `npm run test:e2e:install` also installs the browsers' system libraries (may need `sudo`), and
 Firefox needs an audio device for the library tests (CI starts a PulseAudio null sink).
+
+The dashboard tests (`tests/e2e/dashboard.e2e.ts`) also start their own server on port 4183 with a
+brand-new database, so they can check exact counts and restart the server.
 
 Tests never use the real data directory: integration tests and browser tests use temporary SQLite
 files. Training workflow tests use a silent audio engine (ADR 0008); library tests use real audio.

@@ -5,41 +5,134 @@ Architecture decisions: [`adr/`](adr/README.md).
 
 ## Status overview
 
-| Milestone                               | Status                                                                      |
-| --------------------------------------- | --------------------------------------------------------------------------- |
-| M01 — Project foundation                | Complete                                                                    |
-| M02 — Music domain and audio engine     | Complete (manual audio check: desktop Chrome, reported by the maintainer)   |
-| M03 — Interval vertical slice           | Complete (pushed in `db65ee4`; GitHub CI green)                             |
-| M04 — Scale and chord exercises         | Complete (pushed in `db65ee4`; manual listening checks outstanding)         |
-| M05 — Persistence hardening and history | Complete locally; CI replayed in a Linux container; not committed or pushed |
-| M06–M12                                 | Not started                                                                 |
+| Milestone                               | Status                                                                                |
+| --------------------------------------- | ------------------------------------------------------------------------------------- |
+| M01 — Project foundation                | Complete                                                                              |
+| M02 — Music domain and audio engine     | Complete (manual audio check: desktop Chrome, reported by the maintainer)             |
+| M03 — Interval vertical slice           | Complete (pushed in `db65ee4`; GitHub CI green)                                       |
+| M04 — Scale and chord exercises         | Complete (pushed in `db65ee4`; manual listening checks outstanding)                   |
+| M05 — Persistence hardening and history | Complete (pushed in `c0606f4`)                                                        |
+| M06 — Activity grids and MVP release    | AG-025–AG-027 complete; AG-028 awaiting the manual audio and MVP check; not committed |
+| M07–M12                                 | Not started                                                                           |
 
-| Issue  | Title                               | Status                                                     |
-| ------ | ----------------------------------- | ---------------------------------------------------------- |
-| AG-001 | Bootstrap project                   | Complete                                                   |
-| AG-002 | Establish quality gates             | Complete                                                   |
-| AG-003 | Application shell                   | Complete                                                   |
-| AG-004 | Architecture documentation          | Complete                                                   |
-| AG-005 | MIDI utilities                      | Complete                                                   |
-| AG-006 | Music catalogs                      | Complete                                                   |
-| AG-007 | Audio pattern builder               | Complete                                                   |
-| AG-008 | Browser audio adapter               | Complete (stall and unlock-timeout hardening added in M03) |
-| AG-009 | Library preview/developer harness   | Complete                                                   |
-| AG-010 | Shared exercise contracts           | Complete                                                   |
-| AG-011 | Database foundation                 | Complete                                                   |
-| AG-012 | Session API                         | Complete                                                   |
-| AG-013 | Interval generator and presets      | Complete                                                   |
-| AG-014 | Training UI and state machine       | Complete                                                   |
-| AG-015 | Session summary                     | Complete                                                   |
-| AG-016 | Scale recognition                   | Complete (manual listening of each scale outstanding)      |
-| AG-017 | Chord quality recognition           | Complete (manual listening check outstanding)              |
-| AG-018 | Reusable configuration and UI       | Complete                                                   |
-| AG-019 | Preset and generation tests         | Complete                                                   |
-| AG-020 | Lifecycle and concurrency hardening | Complete                                                   |
-| AG-021 | Time and timezone semantics         | Complete                                                   |
-| AG-022 | History and session detail          | Complete                                                   |
-| AG-023 | Settings persistence                | Complete                                                   |
-| AG-024 | Error handling and logging          | Complete                                                   |
+| Issue  | Title                               | Status                                                             |
+| ------ | ----------------------------------- | ------------------------------------------------------------------ |
+| AG-001 | Bootstrap project                   | Complete                                                           |
+| AG-002 | Establish quality gates             | Complete                                                           |
+| AG-003 | Application shell                   | Complete                                                           |
+| AG-004 | Architecture documentation          | Complete                                                           |
+| AG-005 | MIDI utilities                      | Complete                                                           |
+| AG-006 | Music catalogs                      | Complete                                                           |
+| AG-007 | Audio pattern builder               | Complete                                                           |
+| AG-008 | Browser audio adapter               | Complete (stall and unlock-timeout hardening added in M03)         |
+| AG-009 | Library preview/developer harness   | Complete                                                           |
+| AG-010 | Shared exercise contracts           | Complete                                                           |
+| AG-011 | Database foundation                 | Complete                                                           |
+| AG-012 | Session API                         | Complete                                                           |
+| AG-013 | Interval generator and presets      | Complete                                                           |
+| AG-014 | Training UI and state machine       | Complete                                                           |
+| AG-015 | Session summary                     | Complete                                                           |
+| AG-016 | Scale recognition                   | Complete (manual listening of each scale outstanding)              |
+| AG-017 | Chord quality recognition           | Complete (manual listening check outstanding)                      |
+| AG-018 | Reusable configuration and UI       | Complete                                                           |
+| AG-019 | Preset and generation tests         | Complete                                                           |
+| AG-020 | Lifecycle and concurrency hardening | Complete                                                           |
+| AG-021 | Time and timezone semantics         | Complete                                                           |
+| AG-022 | History and session detail          | Complete                                                           |
+| AG-023 | Settings persistence                | Complete                                                           |
+| AG-024 | Error handling and logging          | Complete                                                           |
+| AG-025 | Activity queries                    | Complete                                                           |
+| AG-026 | Activity grid component             | Complete                                                           |
+| AG-027 | Dashboard summaries                 | Complete                                                           |
+| AG-028 | MVP verification                    | Automated parts done; manual audio and MVP walkthrough outstanding |
+
+## 2026-11-28 — M06 / AG-025–AG-028
+
+- **Status:**
+  - AG-025, AG-026, and AG-027 are complete, with their acceptance criteria covered by automated
+    tests.
+  - AG-028 is not marked complete. Automated tests, the build, the clean install, and the setup
+    instructions are done. The manual audio test and the maintainer's MVP walkthrough are still
+    outstanding (checklist below).
+  - The `v0.1.0` tag and release notes wait for that check.
+- M05 was pushed as `c0606f4`.
+
+### Changes
+
+- **AG-025 Activity queries**
+  - `src/lib/core/analytics/activity.ts` is pure: grid layout, fixed buckets, streaks, and
+    one-sweep grouping by local date.
+  - `src/lib/server/services/activity.ts` computes:
+    - per-day overall and per-category attempts and correct answers;
+    - period totals;
+    - active days;
+    - sessions started, and measured practice time with its coverage;
+    - lifetime current and longest streaks.
+  - Attempts are dated by `answered_at` in the profile timezone. Days with no activity are
+    explicit zeros, and accuracy with no attempts is `null`.
+- **AG-026 Activity grid component**
+  - `ActivityGrids.svelte` renders the overall grid and the interval, scale, and chord grids from
+    one layout: seven Monday-first rows, and 4, 12 (default), or 53 week columns.
+  - Days after today are blank, not zero.
+  - Buckets: 0 / 1–9 / 10–29 / 30–59 / 60+, with a legend.
+  - Accessibility: each grid is a table with row and column headers. Every cell has a text label
+    and a hover title. Each grid is one tab stop: arrows move by day or week, Home/End jump. The
+    selection is shared by all grids and opens a details panel that links to History for that date.
+- **AG-027 Dashboard**
+  - Period KPIs: questions, accuracy with its sample count, active days, and practice time with
+    its coverage.
+  - Lifetime current and longest streaks.
+  - Per-category totals next to each grid.
+  - Resume for active sessions, Quick start for each exercise, and the 5 most recent sessions.
+  - First-run state with empty grids and a Start training button.
+  - No recommendation is shown until M09.
+- **AG-028 (automated part)**
+  - `tests/e2e/dashboard.e2e.ts` starts its own production server with a brand-new database and
+    completes three 10-question sessions, one per exercise. It then checks the exact KPIs, grid
+    cells, day details, and recent-session links, restarts the server, and checks everything again.
+  - The README has first-use setup instructions.
+  - The clean install was verified with `npm ci` in a fresh Linux container.
+- **Bugs found during review and fixed:**
+  - The month labels widened the Overall grid's columns, so it did not align with the category
+    grids. The browser test now also compares pixel positions; it fails without the fix.
+  - Visually hidden labels escaped the scroll container, so the year view made a phone page
+    scroll sideways.
+- Docs: ADR 0010; README (status, first use, test server); roadmap AG-025–AG-027 ticked.
+
+### Tests executed and actual results (2026-11-28, Node 24.22.3)
+
+| Check                                             | Result                                                                                                                      |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `npm run verify` (macOS)                          | Exit 0: types 0 errors and 0 warnings, lint clean, format clean, build OK                                                   |
+| Unit tests                                        | 19 files, 202 passed (13 new: layout, leap year, year and week boundaries, buckets, streaks, DST grouping)                  |
+| Integration tests                                 | 5 files, 63 passed (5 new: exact daily, category, and period totals; zero state; DST dating; streaks; unanswered questions) |
+| Browser tests (macOS, 2 full runs)                | 160 passed, 24 skipped each run (the 5 dashboard tests run only in desktop Chromium)                                        |
+| Clean install + full CI in `node:24.22.3` (Linux) | `npm ci` + `verify` (202 + 63) + all four browser projects: 160 passed, 24 skipped                                          |
+| Mutation check                                    | Removing the month-label fix → the alignment test fails; restored                                                           |
+| Visual review                                     | Dashboard with about 3,200 seeded attempts: 4 weeks, 12 weeks, and a year, light and dark, 1280 px and 390 px               |
+
+### Manual MVP checklist (AG-028, outstanding — requires the maintainer)
+
+1. `npm ci && npm run build && npm start`, then open http://127.0.0.1:3000.
+2. Complete one session each of intervals, scales, and chords, listening to every question.
+   Record the browser, OS, audio unlock, playback, replay, stop, volume, and any artefacts.
+3. Stop and restart the server, then check that History and the grids show the same counts.
+
+### Known limitations
+
+- Practice time is dated by the session's start day. A session that spans midnight puts its answers
+  on both days.
+- Each dashboard load reads all attempt timestamps for the lifetime longest streak. This is fine
+  for years of local practice; a per-day aggregate can replace it if needed (ADR 0010).
+- Statistics arrive in M07, export in M08, and recommendations in M09.
+- Unchanged from M05: two tabs on one session each count their practice time; `npm audit` reports
+  4 moderate dev-only advisories.
+
+### Next issue
+
+- Maintainer: run the manual MVP checklist above, and approve committing and pushing M06.
+- After that, prepare `v0.1.0` release notes and a local tag, with your approval.
+- Then **M07 / AG-029 — Analytics service.**
 
 ## 2026-11-27 — M05 / AG-020–AG-024
 
@@ -125,7 +218,7 @@ zones covered exactly once. History date filters were checked across the Rome DS
 - Replay counts after a reload only include plays since the reload (unchanged).
 - The settings browser tests run only in desktop Chromium: settings are global to the instance and
   the browser projects share one database.
-- The dashboard (activity grids, KPIs) arrives in M06; statistics in M07; export in M08.
+- ~~The dashboard arrives in M06~~ (resolved in M06); statistics in M07; export in M08.
 - `npm audit`: unchanged (4 moderate advisories in dev-only drizzle-kit's esbuild, ADR 0007).
 
 ### Next issue

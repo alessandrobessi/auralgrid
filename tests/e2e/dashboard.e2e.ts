@@ -1,0 +1,281 @@
+/**
+ * Dashboard and MVP verification (AG-026 – AG-028; E2E-01, E2E-08, E2E-13, E2E-14).
+ *
+ * These tests need exact counts, so they start their own production server with a brand-new
+ * database (the shared e2e server is used by every other test in parallel), and restart it to
+ * check persistence. They run once, in desktop Chromium, in order.
+ */
+
+import { spawn, type ChildProcess } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { expect, test, type Page } from '@playwright/test';
+import { answerCurrent, startSession, trackErrors, useSilentAudio } from './helpers.js';
+
+const PORT = 4183;
+const BASE = `http://127.0.0.1:${PORT}`;
+const TIMEZONE = 'Europe/Rome';
+const dir = mkdtempSync(join(tmpdir(), 'auralgrid-e2e-fresh-'));
+let server: ChildProcess | undefined;
+
+async function startServer() {
+	server = spawn(process.execPath, ['scripts/start.js'], {
+		env: {
+			...process.env,
+			HOST: '127.0.0.1',
+			PORT: String(PORT),
+			DATABASE_PATH: join(dir, 'fresh.sqlite'),
+			DEFAULT_TIMEZONE: TIMEZONE
+		},
+		stdio: 'ignore'
+	});
+	for (let i = 0; i < 100; i++) {
+		try {
+			if ((await fetch(BASE)).ok) return;
+		} catch {
+			/* not listening yet */
+		}
+		await new Promise((resolve) => setTimeout(resolve, 100));
+	}
+	throw new Error('The fresh server did not start');
+}
+
+async function stopServer() {
+	if (!server || server.exitCode !== null) return;
+	const exited = new Promise((resolve) => server!.once('exit', resolve));
+	server.kill('SIGTERM');
+	await exited;
+}
+
+const today = () =>
+	new Intl.DateTimeFormat('en-CA', {
+		timeZone: TIMEZONE,
+		year: 'numeric',
+		month: '2-digit',
+		day: '2-digit'
+	}).format(new Date());
+
+test.describe.configure({ mode: 'serial' });
+test.skip(
+	({ browserName, isMobile }) => browserName !== 'chromium' || isMobile,
+	'Runs once against its own server'
+);
+test.use({ baseURL: BASE });
+
+test.beforeAll(startServer);
+test.afterAll(async () => {
+	await stopServer();
+	rmSync(dir, { recursive: true, force: true });
+});
+
+const grids = ['overall', 'interval', 'scale', 'chord'];
+const cell = (page: Page, grid: string, date: string) =>
+	page.getByTestId(`grid-${grid}`).locator(`[data-date="${date}"]`);
+
+/** Completes a 10-question session and returns its id and correct count. */
+async function completeSession(page: Page, preset: string, exercise: string) {
+	await startSession(page, preset, '10', exercise);
+	const id = page.url().split('/').at(-1)!;
+	let correct = 0;
+	for (let i = 1; i <= 10; i++) {
+		await answerCurrent(page, i % 2);
+		if ((await page.getByTestId('feedback').innerText()).startsWith('Correct')) correct++;
+		await page.getByRole('button', { name: i === 10 ? 'See results' : 'Next question' }).click();
+	}
+	await expect(page.getByTestId('session-status')).toHaveText('Completed');
+	await expect(page.getByTestId('summary-score')).toHaveText(`${correct} / 10`);
+	return { id, correct };
+}
+
+test('a fresh install shows valid empty grids and a clear start action (E2E-01)', async ({
+	page
+}) => {
+	const errors = trackErrors(page);
+	await page.goto('/');
+	await page.waitForLoadState('networkidle');
+	await expect(page.getByTestId('first-run')).toBeVisible();
+	await expect(
+		page.getByTestId('first-run').getByRole('link', { name: 'Start training' })
+	).toBeVisible();
+	await expect(page.getByTestId('kpi-attempts')).toHaveText('0');
+	await expect(page.getByTestId('kpi-accuracy')).toHaveText('—');
+	await expect(page.getByTestId('kpi-streak')).toHaveText('0 days');
+	await expect(page.getByTestId('kpi-practice')).toHaveText('—');
+
+	// Four grids of 12 weeks; every in-range day is an explicit zero, later days are blank.
+	for (const grid of grids) {
+		const table = page.getByTestId(`grid-${grid}`);
+		await expect(table.locator('tbody tr')).toHaveCount(7);
+		const cells = table.locator('button[data-date]');
+		const count = await cells.count();
+		expect(count).toBeGreaterThan(77);
+		expect(count).toBeLessThanOrEqual(84);
+		await expect(table.locator('button[data-level="0"]')).toHaveCount(count);
+	}
+	await expect(cell(page, 'overall', today())).toHaveAttribute('aria-label', /No answers/);
+	await expect(page.getByTestId('day-overall')).toHaveText('No answers');
+	await expect(page.getByTestId('recent-sessions')).toHaveCount(0);
+	await expect(page.getByTestId('activity-legend')).toContainText('60+');
+	expect(errors).toEqual([]);
+});
+
+test('three completed exercises appear in grids, KPIs, and history, also after a restart (AG-028)', async ({
+	page
+}) => {
+	test.setTimeout(120_000);
+	const errors = trackErrors(page);
+	await useSilentAudio(page);
+	const interval = await completeSession(page, 'basic-intervals', 'interval-recognition');
+	const scale = await completeSession(page, 'major-vs-minor-scales', 'scale-recognition');
+	const chord = await completeSession(page, 'triads', 'chord-recognition');
+	const correct = interval.correct + scale.correct + chord.correct;
+
+	async function checkDashboard() {
+		await page.goto('/');
+		await expect(page.getByTestId('first-run')).toHaveCount(0);
+		await expect(page.getByTestId('kpi-attempts')).toHaveText('30');
+		await expect(page.getByTestId('kpi-accuracy')).toHaveText(
+			`${((correct / 30) * 100).toFixed(1)}%`
+		);
+		await expect(page.getByTestId('kpi-active-days')).toHaveText('1');
+		await expect(page.getByTestId('kpi-streak')).toHaveText('1 day');
+		await expect(cell(page, 'overall', today())).toHaveAttribute('data-count', '30');
+		await expect(cell(page, 'overall', today())).toHaveAttribute('data-level', '3');
+		for (const [grid, result] of [
+			['interval', interval],
+			['scale', scale],
+			['chord', chord]
+		] as const) {
+			await expect(cell(page, grid, today())).toHaveAttribute('data-count', '10');
+			await expect(cell(page, grid, today())).toHaveAttribute('data-level', '2');
+			await expect(page.getByTestId(`day-${grid}`)).toHaveText(
+				new RegExp(`^10 answers, ${result.correct} correct`)
+			);
+		}
+		await expect(page.getByTestId('day-overall')).toHaveText(
+			new RegExp(`^30 answers, ${correct} correct`)
+		);
+		await expect(page.getByTestId('day-sessions')).toHaveText('3');
+
+		// Recent sessions link to the right records, newest first.
+		const recent = page.getByTestId('recent-sessions').locator('[data-session-id]');
+		await expect(recent).toHaveCount(3);
+		expect(
+			await recent.evaluateAll((items) => items.map((item) => item.getAttribute('data-session-id')))
+		).toEqual([chord.id, scale.id, interval.id]);
+	}
+
+	await checkDashboard();
+	await stopServer();
+	await startServer();
+	await checkDashboard();
+
+	// Day details link to the history of that date.
+	await page.getByTestId('day-history-link').click();
+	await expect(page).toHaveURL(new RegExp(`/history\\?from=${today()}&to=${today()}$`));
+	await expect(page.getByTestId('history-total')).toHaveText('3 sessions match the filters');
+	await page.getByTestId('history-table').locator(`[data-session-id="${scale.id}"] a`).click();
+	await expect(page).toHaveURL(`/sessions/${scale.id}`);
+	await expect(page.getByTestId('summary-score')).toHaveText(`${scale.correct} / 10`);
+	expect(errors).toEqual([]);
+});
+
+test('grids align on identical dates and support keyboard navigation (AG-026, E2E-13)', async ({
+	page
+}) => {
+	await page.goto('/');
+	await page.waitForLoadState('networkidle');
+	const datesOf = (grid: string) =>
+		page
+			.getByTestId(`grid-${grid}`)
+			.locator('[data-date], [data-out-of-range]')
+			.evaluateAll((cells) =>
+				cells.map(
+					(c) => c.getAttribute('data-date') ?? `blank:${c.getAttribute('data-out-of-range')}`
+				)
+			);
+	const overall = await datesOf('overall');
+	for (const grid of grids.slice(1)) expect(await datesOf(grid)).toEqual(overall);
+	// Visually aligned too: the same date sits at the same horizontal position in every grid.
+	for (const date of [overall[0], today()]) {
+		const xs = await Promise.all(
+			grids.map(async (grid) => (await cell(page, grid, date).boundingBox())!.x)
+		);
+		expect(new Set(xs).size, `x positions of ${date}: ${xs.join(', ')}`).toBe(1);
+	}
+
+	// Each grid is one tab stop, on the selected date (today by default).
+	const todayCell = cell(page, 'overall', today());
+	await todayCell.focus();
+	await expect(todayCell).toHaveAttribute('tabindex', '0');
+	await expect(page.getByTestId('day-details')).toHaveAttribute('data-date', today());
+
+	// Up = previous day, Left = previous week, End = today, Home = first day.
+	const shift = (days: number) => {
+		const [y, m, d] = today().split('-').map(Number);
+		return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+	};
+	await page.keyboard.press('ArrowUp');
+	await expect(cell(page, 'overall', shift(-1))).toBeFocused();
+	await expect(page.getByTestId('day-details')).toHaveAttribute('data-date', shift(-1));
+	await page.keyboard.press('ArrowLeft');
+	await expect(cell(page, 'overall', shift(-8))).toBeFocused();
+	await expect(page.getByTestId('day-overall')).toHaveText('No answers');
+	// The selection is shared: the same date is selected in every grid.
+	await expect(cell(page, 'chord', shift(-8))).toHaveAttribute('aria-current', 'date');
+	await page.keyboard.press('End');
+	await expect(cell(page, 'overall', today())).toBeFocused();
+	await page.keyboard.press('ArrowRight');
+	await expect(cell(page, 'overall', today())).toBeFocused();
+	await page.keyboard.press('Home');
+	const first = page.getByTestId('grid-overall').locator('button[data-date]').first();
+	await expect(first).toBeFocused();
+
+	// Tab leaves the grid and enters the next one on the selected date.
+	await page.keyboard.press('Tab');
+	await expect(
+		page
+			.getByTestId('grid-interval')
+			.locator(`[data-date="${await first.getAttribute('data-date')}"]`)
+	).toBeFocused();
+
+	// Clicking selects a date too.
+	await cell(page, 'scale', today()).click();
+	await expect(page.getByTestId('day-details')).toHaveAttribute('data-date', today());
+	await expect(page.getByTestId('day-scale')).toHaveText(/^10 answers/);
+});
+
+test('periods change the number of week columns', async ({ page }) => {
+	await page.goto('/');
+	const columns = () => page.getByTestId('grid-overall').locator('tbody tr').first().locator('td');
+	await expect(columns()).toHaveCount(12);
+	await page.getByRole('link', { name: 'Last 4 weeks' }).click();
+	await expect(page).toHaveURL(/period=4w/);
+	await expect(columns()).toHaveCount(4);
+	await page.getByRole('link', { name: 'Last year' }).click();
+	await expect(columns()).toHaveCount(53);
+	await expect(page.getByTestId('kpi-attempts')).toHaveText('30');
+	await expect(page.getByRole('link', { name: 'Last year' })).toHaveAttribute(
+		'aria-current',
+		'page'
+	);
+});
+
+test('offers Resume for an active session and fits a phone screen', async ({ page }) => {
+	await useSilentAudio(page);
+	await startSession(page, 'basic-intervals', '10', 'interval-recognition');
+	const id = page.url().split('/').at(-1)!;
+	await answerCurrent(page, 0);
+
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto('/?period=1y');
+	const resume = page.getByTestId('resume');
+	await expect(resume).toContainText('1 / 10 answered');
+	await expect(page.getByTestId('kpi-attempts')).toHaveText('31');
+	// The year view scrolls inside its container; the page itself never scrolls sideways.
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+	await resume.getByRole('link', { name: 'Resume' }).click();
+	await expect(page).toHaveURL(`/sessions/${id}`);
+	await expect(page.getByTestId('progress')).toHaveText(/Question 1 \/ 10/);
+});
