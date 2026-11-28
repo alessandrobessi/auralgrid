@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import RecommendationCard from '#lib/components/adaptive/RecommendationCard.svelte';
 	import AssessmentCards from '#lib/components/assessments/AssessmentCards.svelte';
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import { presetsFor } from '#lib/core/exercises/presets.js';
@@ -35,6 +36,10 @@
 		</ul>
 	</section>
 {/if}
+
+<div class="mb-8">
+	<RecommendationCard recommendation={data.recommendation} />
+</div>
 
 <div class="space-y-8">
 	{#each exercises as exercise (exercise.id)}

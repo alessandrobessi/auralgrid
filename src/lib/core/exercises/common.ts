@@ -72,7 +72,9 @@ export function validateCommonConfig(
 	) {
 		problems.push(`tempo must be between ${TEMPO_MIN_BPM} and ${TEMPO_MAX_BPM} BPM`);
 	}
-	const allowed = options.allowAssessment ? ['practice', 'assessment'] : ['practice'];
+	const allowed = options.allowAssessment
+		? ['practice', 'adaptive', 'assessment']
+		: ['practice', 'adaptive'];
 	if (!allowed.includes(config.mode)) {
 		problems.push(`mode "${config.mode}" is not available here`);
 	}

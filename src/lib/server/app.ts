@@ -23,6 +23,10 @@ import { createActivityService, type ActivityService } from './services/activity
 import { createStatisticsService, type StatisticsService } from './services/statistics.js';
 import { createAssessmentService, type AssessmentService } from './services/assessments.js';
 import { createExportService, type ExportService } from './services/export.js';
+import {
+	createRecommendationService,
+	type RecommendationService
+} from './services/recommendations.js';
 import { createHistoryService, type HistoryService } from './services/history.js';
 import { createSettingsService, type SettingsService } from './services/settings.js';
 import { createTrainingService, type TrainingService } from './services/training.js';
@@ -37,6 +41,7 @@ interface AppState {
 	statistics: StatisticsService;
 	assessments: AssessmentService;
 	exports: ExportService;
+	recommendations: RecommendationService;
 }
 
 let state: AppState | undefined;
@@ -76,7 +81,8 @@ export function initializeApp(): AppState {
 			activity: createActivityService({ db }),
 			statistics: createStatisticsService({ db }),
 			assessments: createAssessmentService({ db }),
-			exports: createExportService({ db })
+			exports: createExportService({ db }),
+			recommendations: createRecommendationService({ db })
 		};
 		log('info', 'Database ready', { path: DATABASE_PATH });
 		return state;

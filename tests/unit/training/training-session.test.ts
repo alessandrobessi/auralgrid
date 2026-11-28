@@ -59,7 +59,8 @@ function resultFor(q: PublicQuestion, selected: string): AnswerResult {
 		correctAnswer: 'm3',
 		correctLabel: 'Minor third',
 		explanation: 'Minor third: 3 semitones.',
-		rootMidi: 60
+		rootMidi: 60,
+		selection: null
 	};
 }
 

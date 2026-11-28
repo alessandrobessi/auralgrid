@@ -888,10 +888,10 @@ Build persistence in the first vertical slice rather than waiting until all exer
 
 **Goal:** choose useful practice targets from compatible historical evidence.
 
-- [ ] **AG-037 — Skill context and estimation.** Implement versioned skill keys, Beta posterior mean, uncertainty/sample count, and optional trailing window. Acceptance: known posterior values are correct; incomparable pools/modes remain separate.
-- [ ] **AG-038 — Weighted scheduler.** Implement exploration/exploitation, weakness/uncertainty weights, injected RNG, and repetition constraint. Acceptance: deterministic tests verify eligibility, distribution behavior, empty-history fallback, and unchanged assessment scheduling.
-- [ ] **AG-039 — Recommendations.** Add explainable daily recommendation and error-focused practice. Acceptance: a fixture with systematic minor7/dom7 confusion produces a relevant recommendation; insufficient data yields balanced exploration, not a confident diagnosis.
-- [ ] **AG-040 — Adaptive session integration.** Persist scheduler version and realized targets; display mode in history and statistics. Acceptance: adaptive sessions use the same API, answer persistence, and replay logic as practice.
+- [x] **AG-037 — Skill context and estimation.** Implement versioned skill keys, Beta posterior mean, uncertainty/sample count, and optional trailing window. Acceptance: known posterior values are correct; incomparable pools/modes remain separate.
+- [x] **AG-038 — Weighted scheduler.** Implement exploration/exploitation, weakness/uncertainty weights, injected RNG, and repetition constraint. Acceptance: deterministic tests verify eligibility, distribution behavior, empty-history fallback, and unchanged assessment scheduling.
+- [x] **AG-039 — Recommendations.** Add explainable daily recommendation and error-focused practice. Acceptance: a fixture with systematic minor7/dom7 confusion produces a relevant recommendation; insufficient data yields balanced exploration, not a confident diagnosis.
+- [x] **AG-040 — Adaptive session integration.** Persist scheduler version and realized targets; display mode in history and statistics. Acceptance: adaptive sessions use the same API, answer persistence, and replay logic as practice.
 
 **Exit gate:** adaptive selection works with real records and can be explained in the UI. No external AI dependency.
 

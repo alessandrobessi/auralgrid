@@ -21,6 +21,7 @@ import type {
 	FinishSessionRequest,
 	NextQuestionResponse,
 	PublicQuestion,
+	QuestionSelection,
 	SessionDto,
 	SessionState,
 	SessionStatus,
@@ -38,6 +39,8 @@ import {
 	getExercise,
 	validateExerciseConfig
 } from '#lib/core/exercises/registry.js';
+import { ADAPTIVE_SCHEDULER, selectAdaptiveTarget } from '#lib/core/adaptive/scheduler.js';
+import { contextOf, SKILL_MODEL } from '#lib/core/adaptive/skills.js';
 import { selectBalancedTarget } from '#lib/core/exercises/scheduler.js';
 import type { AnswerOption, ExerciseConfig } from '#lib/core/exercises/types.js';
 import type { AudioPattern } from '#lib/core/music/patterns.js';
@@ -53,6 +56,7 @@ import {
 } from '../db/schema.js';
 import { conflict, invalid, notFound, ServiceError } from './errors.js';
 import { configOf, toSessionDto as mapSession, type SessionRow } from './session-mapping.js';
+import { contextEvidence } from './skill-evidence.js';
 
 type Tx = Parameters<Parameters<AppDatabase['transaction']>[0]>[0];
 type Db = AppDatabase | Tx;
@@ -151,8 +155,15 @@ export function createTrainingService(deps: TrainingDependencies) {
 			correctAnswer: question.targetId,
 			correctLabel: labelOf(question, question.targetId),
 			explanation: getExercise(config.exerciseId)?.explain(question.targetId) ?? '',
-			rootMidi: question.rootMidi
+			rootMidi: question.rootMidi,
+			selection: selectionOf(question)
 		};
+	}
+
+	function selectionOf(question: QuestionRow): QuestionSelection | null {
+		return question.selectionJson
+			? (JSON.parse(question.selectionJson) as QuestionSelection)
+			: null;
 	}
 
 	function toReceipt(attempt: AttemptRow): AnswerReceipt {
@@ -241,7 +252,18 @@ export function createTrainingService(deps: TrainingDependencies) {
 				problems: parsed.problems
 			});
 		}
-		const config = parsed.config;
+		const config: ExerciseConfig =
+			parsed.config.mode === 'adaptive'
+				? {
+						...parsed.config,
+						adaptive: {
+							schedulerVersion: ADAPTIVE_SCHEDULER.version,
+							modelVersion: SKILL_MODEL.version,
+							explorationRate: ADAPTIVE_SCHEDULER.explorationRate,
+							windowDays: SKILL_MODEL.windowDays
+						}
+					}
+				: parsed.config;
 		const configJson = JSON.stringify(config);
 		const definition = getExercise(config.exerciseId)!;
 
@@ -376,6 +398,7 @@ export function createTrainingService(deps: TrainingDependencies) {
 				.all();
 			const rng = createRng();
 			let generated;
+			let selection: QuestionSelection | null = null;
 			if (session.assessmentProtocolId) {
 				// Assessments ask each blueprint item once, in random order, at its fixed root.
 				const protocol = loadProtocol(tx, session.assessmentProtocolId);
@@ -385,6 +408,22 @@ export function createTrainingService(deps: TrainingDependencies) {
 				if (generated.rootMidi !== item.rootMidi) {
 					throw new Error(`Protocol ${protocol.id} produced root ${generated.rootMidi}`);
 				}
+			} else if (config.mode === 'adaptive') {
+				// Weakness- and uncertainty-weighted targets from compatible history (AG-038).
+				const evidence = contextEvidence(tx, userId, contextOf(config), now());
+				const choice = selectAdaptiveTarget({
+					pool: config.answerPool,
+					estimates: evidence.estimates,
+					issued: issued.map((row) => row.target),
+					rng
+				});
+				selection = {
+					schedulerVersion: config.adaptive?.schedulerVersion ?? ADAPTIVE_SCHEDULER.version,
+					reason: choice.reason,
+					mean: choice.mean,
+					attempts: choice.attempts
+				};
+				generated = generateQuestion(config, { target: choice.target, rng });
 			} else {
 				const targets = issued.map((row) => row.target);
 				const target = selectBalancedTarget(config.answerPool, targets, rng);
@@ -402,7 +441,8 @@ export function createTrainingService(deps: TrainingDependencies) {
 				optionsJson: JSON.stringify(generated.options),
 				generatorVersion: generated.generatorVersion,
 				catalogVersion: generated.catalogVersion,
-				issuedAt: now()
+				issuedAt: now(),
+				selectionJson: selection ? JSON.stringify(selection) : null
 			};
 			tx.insert(questions).values(row).run();
 			return {
@@ -562,7 +602,8 @@ export function createTrainingService(deps: TrainingDependencies) {
 				rootMidi: q.rootMidi,
 				answeredAt: a.answeredAt,
 				audio: JSON.parse(q.audioJson) as AudioPattern,
-				explanation: definition?.explain(q.targetId) ?? ''
+				explanation: definition?.explain(q.targetId) ?? '',
+				selection: selectionOf(q)
 			}));
 			const issued =
 				tx

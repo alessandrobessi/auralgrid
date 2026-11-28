@@ -37,6 +37,18 @@ export interface CommonConfig {
 	mode: TrainingMode;
 	/** Preset the configuration was derived from, if any (for history and comparisons). */
 	presetId?: string;
+	/**
+	 * Versions of the adaptive scheduler and skill model, recorded by the server when an adaptive
+	 * session starts (never accepted from a client).
+	 */
+	adaptive?: AdaptiveSettings;
+}
+
+export interface AdaptiveSettings {
+	schedulerVersion: string;
+	modelVersion: string;
+	explorationRate: number;
+	windowDays: number;
 }
 
 export type IntervalConfig = CommonConfig & {

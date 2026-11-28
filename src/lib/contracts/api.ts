@@ -97,6 +97,18 @@ export interface PublicQuestion {
 	options: AnswerOption[];
 }
 
+/**
+ * Why the adaptive scheduler chose a question's target (AG-039, AG-040). Disclosed only with the
+ * answer result, since it names the target.
+ */
+export interface QuestionSelection {
+	schedulerVersion: string;
+	reason: 'balanced' | 'exploration' | 'weakness' | 'uncertainty';
+	/** Smoothed accuracy and answers for the target in this context when it was chosen. */
+	mean: number;
+	attempts: number;
+}
+
 export interface AnswerResult {
 	attemptId: string;
 	questionId: string;
@@ -106,6 +118,8 @@ export interface AnswerResult {
 	correctLabel: string;
 	explanation: string;
 	rootMidi: number;
+	/** Adaptive sessions: why this target was chosen; null otherwise. */
+	selection: QuestionSelection | null;
 }
 
 /**
@@ -157,6 +171,8 @@ export interface AttemptSummary {
 	audio: AudioPattern;
 	/** Short explanation of the correct answer. */
 	explanation: string;
+	/** Adaptive sessions: why this target was chosen; null otherwise. */
+	selection: QuestionSelection | null;
 }
 
 export interface SessionSummary {

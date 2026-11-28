@@ -5,7 +5,9 @@
 	import { formatDayMonth, plural } from '#lib/core/analytics/labels.js';
 	import { formatPercent } from '#lib/core/analytics/stats.js';
 	import { SKILL_SORTS, type Ratio, type SkillSort } from '#lib/core/analytics/statistics.js';
+	import { SKILL_MODEL } from '#lib/core/adaptive/skills.js';
 	import { structureLabel } from '#lib/core/exercises/describe.js';
+	import { listExercises } from '#lib/core/exercises/registry.js';
 	import { CATEGORIES, type Category } from '#lib/core/exercises/types.js';
 	import { RANGE_LABELS, STATISTICS_RANGES } from '#lib/contracts/statistics.js';
 	import type { PageProps } from './$types';
@@ -67,6 +69,10 @@
 	const unit = $derived(stats.granularity === 'day' ? 'day' : 'week');
 
 	const label = (category: Category, id: string) => structureLabel(category, id);
+	const playbackName = (id: string) =>
+		listExercises()
+			.flatMap((exercise) => exercise.playbackModes)
+			.find((mode) => mode.id === id)?.label ?? id;
 	const matrix = $derived(stats.confusion);
 	const matrixCategory = $derived(filters.category);
 </script>
@@ -525,6 +531,71 @@
 		{/if}
 	</section>
 {/if}
+
+<section aria-labelledby="estimates-heading" class="mt-10" data-testid="skill-estimates">
+	<h2 id="estimates-heading" class="text-lg font-semibold">Skill estimates</h2>
+	<p class="text-xs text-muted">
+		Last {SKILL_MODEL.windowDays} days of practice and adaptive sessions, not affected by the filters
+		above. Each table is one comparable setup (same answers, playback, and instrument). The estimate is
+		a smoothed accuracy, (correct + 1) / (answers + 2), with its uncertainty (±1 standard deviation);
+		it is what adaptive sessions use to choose questions.
+	</p>
+	{#if !data.skillEstimates}
+		<p class="mt-2 text-sm text-muted">
+			Choose a category to see its estimates:
+			{#each CATEGORIES as category, i (category)}
+				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+				<a href={href({ category })}>{categoryLabels[category]}</a>{i < CATEGORIES.length - 1
+					? ', '
+					: '.'}
+			{/each}
+		</p>
+	{:else if data.skillEstimates.length === 0}
+		<p class="mt-2 text-sm text-muted">
+			No practice in this category in the last {SKILL_MODEL.windowDays} days.
+		</p>
+	{:else}
+		<div class="mt-3 grid gap-4 lg:grid-cols-2">
+			{#each data.skillEstimates as group (group.context.pool.join('+') + group.context.playback)}
+				<div
+					class="card min-w-0 p-3"
+					data-context={`${group.context.playback}|${group.context.pool.join('+')}`}
+				>
+					<p class="text-sm font-semibold">
+						{group.context.pool.length} answers · {playbackName(group.context.playback)}
+						<span class="font-normal text-muted">· {plural(group.attempts, 'answer')}</span>
+					</p>
+					<table class="mt-2 w-full text-sm">
+						<thead class="text-left text-xs text-muted">
+							<tr>
+								<th scope="col" class="py-1 font-medium">Structure</th>
+								<th scope="col" class="py-1 text-right font-medium">Estimate</th>
+								<th scope="col" class="py-1 text-right font-medium">Answers</th>
+							</tr>
+						</thead>
+						<tbody>
+							{#each [...group.estimates].sort((a, b) => a.mean - b.mean) as estimate (estimate.target)}
+								<tr class="border-t border-border">
+									<th scope="row" class="py-1 text-left font-normal">
+										{label(group.context.category, estimate.target)}
+									</th>
+									<td class="py-1 text-right font-mono">
+										{formatPercent(estimate.mean)}
+										<span class="text-xs text-muted">± {Math.round(estimate.sd * 100)}</span>
+									</td>
+									<td class="py-1 text-right font-mono">
+										{estimate.attempts}
+										{#if estimate.attempts < 10}<span class="text-xs text-muted">(few)</span>{/if}
+									</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+			{/each}
+		</div>
+	{/if}
+</section>
 
 <section aria-labelledby="assessment-heading" class="mt-10" data-testid="assessment-trends">
 	<h2 id="assessment-heading" class="text-lg font-semibold">Assessment trends</h2>

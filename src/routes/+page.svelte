@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import RecommendationCard from '#lib/components/adaptive/RecommendationCard.svelte';
 	import AssessmentCards from '#lib/components/assessments/AssessmentCards.svelte';
 	import ActivityGrids from '#lib/components/dashboard/ActivityGrids.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
@@ -208,6 +209,10 @@
 		</div>
 	{/if}
 </section>
+
+<div class="mb-6">
+	<RecommendationCard recommendation={data.recommendation} />
+</div>
 
 <section aria-labelledby="kpi-heading">
 	<h2 id="kpi-heading" class="sr-only">Summary</h2>

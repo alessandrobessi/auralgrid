@@ -104,7 +104,9 @@ export const questions = sqliteTable(
 		optionsJson: text('options_json').notNull(),
 		generatorVersion: text('generator_version').notNull(),
 		catalogVersion: text('catalog_version').notNull(),
-		issuedAt: integer('issued_at').notNull()
+		issuedAt: integer('issued_at').notNull(),
+		/** Why an adaptive scheduler chose this target (JSON); null for practice and assessments. */
+		selectionJson: text('selection_json')
 	},
 	(t) => [
 		check('question_sequence', sql`${t.sequence} >= 1`),

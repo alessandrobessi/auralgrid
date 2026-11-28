@@ -6,7 +6,7 @@ const RECENT_SESSIONS = 5;
 
 export const load: PageServerLoad = async ({ url, locals, parent }) => {
 	const { settings } = await parent();
-	const { activity, history, training, assessments } = app();
+	const { activity, history, training, assessments, recommendations } = app();
 	return {
 		activity: activity.getActivity(locals.userId, {
 			timezone: settings.timezone,
@@ -17,6 +17,7 @@ export const load: PageServerLoad = async ({ url, locals, parent }) => {
 			pageSize: RECENT_SESSIONS
 		}).items,
 		activeSessions: training.listActiveSessions(locals.userId, 3),
-		assessments: assessments.overview(locals.userId, settings.timezone)
+		assessments: assessments.overview(locals.userId, settings.timezone),
+		recommendation: recommendations.daily(locals.userId)
 	};
 };

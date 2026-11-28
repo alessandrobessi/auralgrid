@@ -449,3 +449,33 @@ test('exports match the recorded data and download from Settings (M08, E2E-12)',
 		/^auralgrid-attempts-\d{4}-\d{2}-\d{2}\.csv$/
 	);
 });
+
+test('the recommended practice starts an adaptive session that explains its picks (M09)', async ({
+	page
+}) => {
+	const errors = trackErrors(page);
+	await useSilentAudio(page);
+	await page.goto('/');
+	await page.waitForLoadState('networkidle');
+	const card = page.getByTestId('recommendation');
+	await expect(card).toBeVisible();
+	await expect(page.getByTestId('recommendation-reason')).toContainText(/\d/);
+	await card.getByRole('button').click();
+	await expect(page).toHaveURL(/\/sessions\/[0-9a-f-]{36}$/);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Adaptive · /);
+	await answerCurrent(page, 0);
+	await expect(page.getByTestId('selection-reason')).toContainText(
+		/Balanced selection|Random pick|weaker answers|few answers/
+	);
+
+	// The configuration form offers adaptive mode for any preset.
+	await page.goto('/train/scale-recognition?preset=major-vs-minor-scales');
+	await page.waitForLoadState('networkidle');
+	await page.getByRole('checkbox', { name: /Adaptive/ }).check();
+	await page.getByRole('button', { name: 'Start session' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Adaptive · Scale recognition');
+
+	await page.goto('/history?status=active');
+	await expect(page.getByTestId('history-table')).toContainText('Adaptive');
+	expect(errors).toEqual([]);
+});

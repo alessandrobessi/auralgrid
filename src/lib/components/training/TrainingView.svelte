@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import type { SessionState } from '#lib/contracts/api.js';
 	import { loadBrowserAudioEngine } from '#lib/audio/browser.js';
+	import { describeSelection } from '#lib/core/adaptive/recommendations.js';
 	import { createTrainingApi } from '#lib/training/api.js';
 	import {
 		TrainingSession,
@@ -109,7 +110,11 @@
 	<section aria-labelledby="training-heading" class="mx-auto max-w-2xl">
 		<div class="flex flex-wrap items-baseline justify-between gap-2">
 			<h1 id="training-heading" class="text-sm font-semibold tracking-wide text-muted uppercase">
-				{assessment ? `Assessment · ${session.exerciseName}` : session.exerciseName}
+				{assessment
+					? `Assessment · ${session.exerciseName}`
+					: session.mode === 'adaptive'
+						? `Adaptive · ${session.exerciseName}`
+						: session.exerciseName}
 			</h1>
 			{#if question}
 				<p class="font-mono text-sm text-muted" data-testid="progress">
@@ -241,6 +246,12 @@
 							{result.isCorrect ? 'Correct' : `Incorrect — the answer was ${result.correctLabel}`}
 						</p>
 						<p class="mt-1 text-sm text-muted">{result.explanation}</p>
+						{#if result.selection}
+							<p class="mt-1 text-sm text-muted" data-testid="selection-reason">
+								<span class="font-medium text-fg">Why this question:</span>
+								{describeSelection(result.selection, result.correctLabel)}
+							</p>
+						{/if}
 					{:else if !assessment}
 						<p class="text-sm text-muted">Feedback appears after you answer.</p>
 					{/if}

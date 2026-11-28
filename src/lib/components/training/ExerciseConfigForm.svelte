@@ -242,6 +242,21 @@
 				</select>
 			</label>
 		</div>
+		<label class="mt-4 flex items-start gap-2 font-normal">
+			<input
+				type="checkbox"
+				class="mt-1"
+				checked={config.mode === 'adaptive'}
+				onchange={(e) => (config.mode = e.currentTarget.checked ? 'adaptive' : 'practice')}
+			/>
+			<span>
+				<span class="font-medium">Adaptive</span>
+				<span class="block text-sm text-muted">
+					Asks the answers you find harder, or have practised less, more often (one question in four
+					stays random). Based on your last 90 days with these same answers and playback.
+				</span>
+			</span>
+		</label>
 	</fieldset>
 
 	<fieldset class="card p-4">

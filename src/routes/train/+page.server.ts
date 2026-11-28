@@ -3,11 +3,12 @@ import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, parent }) => {
 	const { settings } = await parent();
-	const { training, assessments } = app();
+	const { training, assessments, recommendations } = app();
 	return {
 		activeSessions: training
 			.listActiveSessions(locals.userId)
-			.filter((session) => session.mode === 'practice'),
-		assessments: assessments.overview(locals.userId, settings.timezone)
+			.filter((session) => session.mode !== 'assessment'),
+		assessments: assessments.overview(locals.userId, settings.timezone),
+		recommendation: recommendations.daily(locals.userId)
 	};
 };

@@ -17,5 +17,6 @@ immutable once accepted; a changed decision gets a new record that supersedes th
 | [0010](0010-activity-grids-and-dashboard.md)            | Activity grids and dashboard                   | Accepted |
 | [0011](0011-descriptive-statistics.md)                  | Descriptive statistics                         | Accepted |
 | [0012](0012-assessments-and-export.md)                  | Comparable assessments and data export         | Accepted |
+| [0013](0013-adaptive-training.md)                       | Adaptive training and recommendations          | Accepted |
 
 Template: Context → Decision → Consequences, with a date and status.

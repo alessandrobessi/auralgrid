@@ -46,6 +46,70 @@ Architecture decisions: [`adr/`](adr/README.md).
 | AG-027 | Dashboard summaries                 | Complete                                                           |
 | AG-028 | MVP verification                    | Automated parts done; manual audio and MVP walkthrough outstanding |
 
+## 2026-11-28 — M09 / AG-037–AG-040
+
+- **Status:**
+  - All four issues are implemented, with their acceptance criteria covered by automated tests.
+  - Exit gate met: adaptive selection works on real records and is explained in the UI, with no
+    external AI dependency.
+- M08 was pushed as `5160f34`.
+
+### Changes
+
+- **AG-037 Skill context and estimation**
+  - `src/lib/core/adaptive/skills.ts` defines versioned skill keys. A context is category +
+    playback setting + instrument + the exact pool.
+  - Estimates are Beta(1,1) posteriors (mean and standard deviation) over a trailing 90-day window
+    (model `beta-1-1@1`).
+  - `skill-evidence.ts` reads practice and adaptive attempts only; assessments are separate.
+  - Estimates are computed from attempts; there is no cache table (ADR 0013).
+- **AG-038 Weighted scheduler**
+  - `adaptive-1`: balanced blocks while evidence is thin; otherwise 25% uniform picks and 75%
+    weighted by `max(0.05, 1 − mean) + 1/√(n+1)`.
+  - Never three in a row. The RNG is injected. Each pick is explained (balanced, exploration,
+    weakness, or uncertainty).
+  - Assessment and practice scheduling are unchanged.
+- **AG-039 Recommendations**
+  - `recommend-1` looks, in order, for a confusion pair (≥ 5 wrong answers of one kind, ≥ 20% of
+    the target's answers, n ≥ 10), then the weakest target (estimate < 80%, n ≥ 10), and otherwise
+    recommends exploration (no data, insufficient data, or no weakness).
+  - A confusion leads to error-focused practice with just the two answers.
+  - The text always includes counts. The recommendation appears on the dashboard and Train.
+- **AG-040 Adaptive session integration**
+  - `mode: 'adaptive'` goes through the ordinary sessions API; an "Adaptive" checkbox is added to
+    the configuration form.
+  - The server records scheduler and model versions in the session configuration and refuses
+    client-supplied ones.
+  - The reason for each pick is stored in `questions.selection_json` (migration `0003`) and
+    returned only with the answer result ("Why this question: …").
+  - The mode appears in history, the statistics filter, and the training title. Statistics gains
+    skill estimates per context.
+- Docs: ADR 0013; README features and status; roadmap AG-037–AG-040 ticked; README screenshots
+  regenerated (now with the recommendation card).
+
+### Tests executed and actual results (2026-11-28, Node 24.22.3)
+
+| Check                                             | Result                                                                                                                                                                                                                                                       |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm run verify` (macOS)                          | Exit 0: types 0 errors and 0 warnings, lint clean, format clean, build OK                                                                                                                                                                                    |
+| Unit tests                                        | 243 passed (12 new: known posteriors, context separation, weights, eligibility and no triple repeats, balanced fallback, a 40 000-draw distribution test within 0.012 of the expected probabilities, min7/dom7 fixture, thin-data exploration, explanations) |
+| Integration tests                                 | 85 passed (5 new: separate pools, assessments excluded, 90-day window, adaptive session through the API with versions and reasons, weak target favoured, forged settings refused, recommendation from real records)                                          |
+| Browser tests (macOS, 2 full runs)                | 164 passed, 36 skipped each run (the 9 fresh-server tests run only in desktop Chromium)                                                                                                                                                                      |
+| Clean install + full CI in `node:24.22.3` (Linux) | `npm ci` + `verify` (243 + 85) + all four browser projects: 164 passed, 36 skipped                                                                                                                                                                           |
+| GitHub CI for M08 (`5160f34`)                     | Green                                                                                                                                                                                                                                                        |
+
+### Known limitations
+
+- Estimates are smoothed success rates, not ability ratings. They ignore guessing (2-option pools
+  start near 50%) and forgetting.
+- The thresholds and weights are proposed defaults. Change them only together with a new version.
+- Unchanged: the M06 manual MVP check (AG-028) and the M04 listening checks are outstanding.
+
+### Next issue
+
+- Maintainer: approve committing and pushing M09.
+- Then **M10 / AG-041 — Mastery states**.
+
 ## 2026-11-28 — M08 / AG-033–AG-036, plus restyle and README
 
 - **Status:**
@@ -133,7 +197,7 @@ Architecture decisions: [`adr/`](adr/README.md).
 
 ### Next issue
 
-- Maintainer: approve committing and pushing M08 and the restyle; run the M06 manual check.
+- ~~Maintainer: approve committing and pushing M08 and the restyle~~ (pushed as `5160f34`); run the M06 manual check.
 - Then **M09 / AG-037 — Skill context and estimation.**
 
 ## 2026-11-28 — M07 / AG-029–AG-032
