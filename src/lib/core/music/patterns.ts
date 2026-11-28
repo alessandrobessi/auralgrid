@@ -196,18 +196,29 @@ export function scalePattern(
 	);
 }
 
-/** Root-position chord played simultaneously (MVP chord playback). */
+export type ChordArrangement = 'harmonic' | 'arpeggio-up' | 'arpeggio-down';
+
+/**
+ * Root-position chord: all notes together (`harmonic`, the default) or one note per beat from the
+ * root up (`arpeggio-up`) or from the top note down (`arpeggio-down`).
+ */
 export function chordPattern(
 	rootMidi: number,
 	offsets: readonly number[],
-	options: PatternOptions = {}
+	options: PatternOptions = {},
+	arrangement: ChordArrangement = 'harmonic'
 ): AudioPattern {
 	assertMidiNote(rootMidi, 'Root');
 	if (offsets.length === 0) throw new RangeError('A chord needs at least one note');
-	return simultaneousPattern(
-		offsets.map((offset) => rootMidi + offset),
-		options
-	);
+	const notes = offsets.map((offset) => rootMidi + offset);
+	switch (arrangement) {
+		case 'harmonic':
+			return simultaneousPattern(notes, options);
+		case 'arpeggio-up':
+			return sequentialPattern(notes, options);
+		case 'arpeggio-down':
+			return sequentialPattern([...notes].reverse(), options);
+	}
 }
 
 /** Returns every structural problem with a pattern; an empty list means it is valid. */

@@ -6,7 +6,7 @@
  * Assessments and running sessions of other modes never mix in.
  */
 
-import { and, eq, gte, inArray } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray } from 'drizzle-orm';
 import {
 	contextKey,
 	contextOf,
@@ -59,6 +59,8 @@ export function contextGroups(
 		.innerJoin(sessions, eq(sessions.id, questions.sessionId))
 		.innerJoin(exerciseDefinitions, eq(exerciseDefinitions.id, sessions.exerciseId))
 		.where(and(...conditions))
+		// Oldest first: mastery's "latest 20 attempts" rule depends on the order.
+		.orderBy(asc(attempts.answeredAt), asc(attempts.id))
 		.all();
 
 	const configs = new Map<string, ExerciseConfig>();

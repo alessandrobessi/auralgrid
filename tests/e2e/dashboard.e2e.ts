@@ -479,3 +479,38 @@ test('the recommended practice starts an adaptive session that explains its pick
 	await expect(page.getByTestId('history-table')).toContainText('Adaptive');
 	expect(errors).toEqual([]);
 });
+
+test('progress shows skill states with evidence, internal grades, and practice links (M10)', async ({
+	page
+}) => {
+	const errors = trackErrors(page);
+	await useSilentAudio(page);
+	await page.goto('/');
+	await page.getByRole('link', { name: 'Progress' }).click();
+	await expect(page).toHaveURL(/\/progress$/);
+	await expect(page.getByRole('heading', { level: 1, name: 'Progress' })).toBeVisible();
+	await expect(page.getByTestId('progress-disclaimer')).toContainText('not music qualifications');
+
+	// Three internal grades with their progress; later grades are not offered as goals.
+	await expect(page.locator('[data-grade]')).toHaveCount(3);
+	await expect(page.locator('[data-grade="foundations"]').getByTestId('grade-status')).toHaveText(
+		/requirements met|Achieved/
+	);
+	await expect(
+		page.getByText(/Harmony, Advanced perception, Mastery: not available yet/)
+	).toBeVisible();
+
+	// Few answers are labelled as insufficient evidence, never as Mastered.
+	const basic = page.locator('[data-context]').filter({ hasText: 'Basic intervals' }).first();
+	await expect(basic).toBeVisible();
+	await expect(basic.locator('[data-state="mastered"]')).toHaveCount(0);
+	await expect(basic.locator('[data-state="exploring"]').first()).toContainText('Exploring');
+	await expect(basic.getByText('Not enough evidence').first()).toBeVisible();
+
+	await basic.getByRole('button', { name: 'Practise Basic intervals (adaptive)' }).click();
+	await expect(page).toHaveURL(/\/sessions\/[0-9a-f-]{36}$/);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+		'Adaptive · Interval recognition'
+	);
+	expect(errors).toEqual([]);
+});

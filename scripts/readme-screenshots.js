@@ -398,6 +398,7 @@ try {
 			await page.waitForTimeout(400);
 		}
 	});
+	await shot('screenshot-progress.png', '/progress', { height: 1400 });
 	await shot('screenshot-mobile.png', '/', { width: 390, height: 844, scheme: 'dark' });
 	await browser.close();
 } finally {

@@ -89,12 +89,60 @@ describe('chord exercise', () => {
 		}
 	});
 
-	it('offers only harmonic playback in this version', () => {
-		expect(chordExercise.playbackModes.map((m) => m.id)).toEqual(['harmonic']);
-		for (const playback of ['arpeggio-up', 'arpeggio-down', 'mixed']) {
+	it('offers harmonic, arpeggio up, arpeggio down, and mixed playback (AG-044)', () => {
+		expect(chordExercise.playbackModes.map((m) => m.id)).toEqual([
+			'harmonic',
+			'arpeggio-up',
+			'arpeggio-down',
+			'mixed'
+		]);
+		for (const playback of ['harmonic', 'arpeggio-up', 'arpeggio-down', 'mixed']) {
 			const result = parseExerciseConfig({ ...chordBase, playback });
-			expect(result.success, playback).toBe(false);
+			expect(result.success, playback).toBe(true);
 		}
+	});
+
+	it('plays arpeggios one note per beat in root position, up or down', () => {
+		for (const chord of CHORDS) {
+			const notes = (playback: ChordConfig['playback']) => {
+				const question = chordExercise.generate(
+					{
+						...chordBase,
+						playback,
+						answerPool: [...CHORD_IDS],
+						rootMode: 'fixed',
+						fixedRootMidi: 60
+					},
+					{ target: chord.id, rng: seededRng(4) }
+				);
+				expect(validatePattern(question.audio)).toEqual([]);
+				expect(question.actualPlayback).toBe(playback);
+				return question.audio.events;
+			};
+			const harmonic = notes('harmonic');
+			expect(harmonic).toHaveLength(1);
+			expect(harmonic[0].midiNotes).toEqual(chord.offsets.map((o) => 60 + o));
+			const up = notes('arpeggio-up');
+			expect(up.map((e) => e.midiNotes)).toEqual(chord.offsets.map((o) => [60 + o]));
+			expect(up.every((e, i) => i === 0 || e.startMs > up[i - 1].startMs)).toBe(true);
+			const down = notes('arpeggio-down');
+			expect(down.map((e) => e.midiNotes[0])).toEqual(chord.offsets.map((o) => 60 + o).reverse());
+		}
+	});
+
+	it('mixes all three arrangements and records the realized one', () => {
+		const rng = seededRng(9);
+		const seen = new Set<string>();
+		for (let i = 0; i < 60; i++) {
+			const question = chordExercise.generate(
+				{ ...chordBase, playback: 'mixed', answerPool: ['maj', 'min'] },
+				{ target: 'maj', rng }
+			);
+			seen.add(question.actualPlayback);
+			const events = question.audio.events.length;
+			expect(question.actualPlayback === 'harmonic' ? events === 1 : events === 3).toBe(true);
+		}
+		expect([...seen].sort()).toEqual(['arpeggio-down', 'arpeggio-up', 'harmonic']);
 	});
 
 	it('explains each chord with its semitones', () => {

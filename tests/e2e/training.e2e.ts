@@ -162,3 +162,20 @@ test('unknown exercises and sessions return 404', async ({ page }) => {
 	expect((await page.goto('/train/not-an-exercise'))?.status()).toBe(404);
 	expect((await page.goto('/sessions/00000000-0000-4000-8000-000000000000'))?.status()).toBe(404);
 });
+
+test('chord arpeggios can be chosen, played, and are recorded in the session (AG-044)', async ({
+	page
+}) => {
+	const errors = trackErrors(page);
+	await page.goto('/train/chord-recognition?preset=triads');
+	await page.waitForLoadState('networkidle');
+	await page.getByRole('radio', { name: /^Arpeggio down/ }).check();
+	await page.getByLabel('Questions').selectOption('10');
+	await page.getByRole('button', { name: 'Start session' }).click();
+	await expect(page.getByTestId('progress')).toHaveText(/Question 1/);
+	await answerCurrent(page, 1);
+	await page.getByRole('button', { name: 'Finish' }).click();
+	await expect(page.getByTestId('session-status')).toHaveText('Incomplete');
+	await expect(page.getByText('Arpeggio down').first()).toBeVisible();
+	expect(errors).toEqual([]);
+});

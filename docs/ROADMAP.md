@@ -899,10 +899,10 @@ Build persistence in the first vertical slice rather than waiting until all exer
 
 **Goal:** show skill development and motivating, transparent milestones.
 
-- [ ] **AG-041 — Mastery states.** Implement the rules in section 10 with explicit compatible context and model version. Acceptance: boundary tests cover 0, 19, 20, 39, and 40 attempts; a failing recent-window condition prevents Mastered.
-- [ ] **AG-042 — Mastery dashboard.** Show skill state, evidence, uncertainty, and practice link. Acceptance: label insufficient evidence; do not label a skill Mastered from a few successful guesses.
-- [ ] **AG-043 — Internal grade rules.** Define versioned Foundations/Recognition/Fluency criteria and show progress toward each. Acceptance: all requirements reference implemented skills/protocols; user can still select any exercise; grades are labeled internal.
-- [ ] **AG-044 — Chord arpeggios.** Add upward/downward/mixed arpeggio modes and comparable skill contexts. Acceptance: audio pattern tests and UI tests cover new modes; harmonic-only assessment protocols remain unchanged.
+- [x] **AG-041 — Mastery states.** Implement the rules in section 10 with explicit compatible context and model version. Acceptance: boundary tests cover 0, 19, 20, 39, and 40 attempts; a failing recent-window condition prevents Mastered.
+- [x] **AG-042 — Mastery dashboard.** Show skill state, evidence, uncertainty, and practice link. Acceptance: label insufficient evidence; do not label a skill Mastered from a few successful guesses.
+- [x] **AG-043 — Internal grade rules.** Define versioned Foundations/Recognition/Fluency criteria and show progress toward each. Acceptance: all requirements reference implemented skills/protocols; user can still select any exercise; grades are labeled internal.
+- [x] **AG-044 — Chord arpeggios.** Add upward/downward/mixed arpeggio modes and comparable skill contexts. Acceptance: audio pattern tests and UI tests cover new modes; harmonic-only assessment protocols remain unchanged.
 
 **Exit gate:** user can inspect mastery evidence and practice any skill. No unimplemented grade requirement is presented as achievable.
 

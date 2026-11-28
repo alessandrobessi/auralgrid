@@ -46,6 +46,65 @@ Architecture decisions: [`adr/`](adr/README.md).
 | AG-027 | Dashboard summaries                 | Complete                                                           |
 | AG-028 | MVP verification                    | Automated parts done; manual audio and MVP walkthrough outstanding |
 
+## 2026-11-28 — M10 / AG-041–AG-044
+
+- **Status:**
+  - All four issues are implemented, with their acceptance criteria covered by automated tests.
+  - Exit gate met: mastery evidence can be inspected, every skill can be practised from it, and no
+    unimplemented grade is offered as achievable.
+- M09 was pushed as `eaa30dc`.
+
+### Changes
+
+- **AG-041 Mastery states** (`mastery-1`)
+  - Unassessed, Exploring, Developing, Proficient, and Mastered, per comparable context, evaluated
+    from the most advanced state down.
+  - Mastered needs at least 40 answers, an estimate of at least 90%, and at least 80% on the
+    latest 20. The evidence query is now ordered by time.
+  - Each state has a plain reason and the next step.
+- **AG-042 Progress page** (`/progress`, linked from Overview and Statistics)
+  - Skill cards per context: state badge, estimate ± standard deviation (or "Not enough
+    evidence"), evidence, next step, and a Practise button that starts an adaptive session.
+- **AG-043 Internal grades** (`grades-1`)
+  - Foundations, Recognition, and Fluency, each with progress toward every requirement.
+  - Requirements are preset contexts at a state, or the latest weekly result of a protocol.
+    `validateGrades` checks they all exist.
+  - Later grades are listed as unavailable. The rules are labelled internal, and nothing is
+    locked.
+- **AG-044 Chord arpeggios**
+  - Arpeggio up, arpeggio down, and mixed playback for chords; the realized arrangement is stored.
+  - Harmonic output is unchanged (existing snapshots pass); the chord protocol is unchanged.
+- **Other**
+  - `StartSessionButton` is shared by recommendations and progress.
+  - The recommendation card now reads "No weak spot found" when nothing is weak, instead of "Not
+    enough evidence".
+  - README: features, status, and a Progress screenshot.
+  - ADR 0014; roadmap AG-041–AG-044 ticked.
+
+### Tests executed and actual results (2026-11-28, Node 24.22.3)
+
+| Check                                             | Result                                                                                                                                                                            |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run verify` (macOS)                          | Exit 0: types 0 errors and 0 warnings, lint clean, format clean, build OK                                                                                                         |
+| Unit tests                                        | 251 passed (new: boundaries 0, 19, 20, 39, 40; a failing recent 20 withholds Mastered; never Mastered below 40; grade validation and progress; arpeggio patterns up, down, mixed) |
+| Integration tests                                 | 87 passed (new: states per context from real records, grade contexts listed without data, latest assessment result for grades, assessments excluded from skill states)            |
+| Browser tests (macOS, 2 full runs)                | 169 passed, 39 skipped each run (the 10 fresh-server tests run only in desktop Chromium), including an arpeggio session and the Progress page                                     |
+| Clean install + full CI in `node:24.22.3` (Linux) | `npm ci` + `verify` (251 + 87) + all four browser projects: 169 passed, 39 skipped                                                                                                |
+| GitHub CI for M09 (`eaa30dc`)                     | Green                                                                                                                                                                             |
+
+### Known limitations
+
+- The thresholds are initial product rules, not validated standards (the UI says so).
+- Grades use the latest weekly assessment result, so a weaker week can undo a requirement. This
+  is intentional (ADR 0014).
+- Unchanged: the M06 manual MVP check (AG-028) and the M04 listening checks are outstanding.
+  M10 adds arpeggios to the listening checklist.
+
+### Next issue
+
+- Maintainer: approve committing and pushing M10.
+- Then **M11 — Audio quality, accessibility, and performance.**
+
 ## 2026-11-28 — M09 / AG-037–AG-040
 
 - **Status:**
@@ -107,7 +166,7 @@ Architecture decisions: [`adr/`](adr/README.md).
 
 ### Next issue
 
-- Maintainer: approve committing and pushing M09.
+- ~~Maintainer: approve committing and pushing M09~~ (pushed as `eaa30dc`).
 - Then **M10 / AG-041 — Mastery states**.
 
 ## 2026-11-28 — M08 / AG-033–AG-036, plus restyle and README

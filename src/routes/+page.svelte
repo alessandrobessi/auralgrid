@@ -172,6 +172,10 @@
 					<Icon name="chart" />
 					Statistics
 				</a>
+				<a href={resolve('/progress')} class="btn btn-secondary">
+					<Icon name="trophy" />
+					Progress
+				</a>
 			{/if}
 		</div>
 	</div>
