@@ -5,35 +5,133 @@ Architecture decisions: [`adr/`](adr/README.md).
 
 ## Status overview
 
-| Milestone                           | Status                                                                          |
-| ----------------------------------- | ------------------------------------------------------------------------------- |
-| M01 — Project foundation            | Complete                                                                        |
-| M02 — Music domain and audio engine | Complete (manual audio check: desktop Chrome, reported by the maintainer)       |
-| M03 — Interval vertical slice       | Complete locally; CI replayed in a Linux container; not yet committed or pushed |
-| M04 — Scale and chord exercises     | Complete locally; CI replayed in a Linux container; not yet committed or pushed |
-| M05–M12                             | Not started                                                                     |
+| Milestone                               | Status                                                                      |
+| --------------------------------------- | --------------------------------------------------------------------------- |
+| M01 — Project foundation                | Complete                                                                    |
+| M02 — Music domain and audio engine     | Complete (manual audio check: desktop Chrome, reported by the maintainer)   |
+| M03 — Interval vertical slice           | Complete (pushed in `db65ee4`; GitHub CI green)                             |
+| M04 — Scale and chord exercises         | Complete (pushed in `db65ee4`; manual listening checks outstanding)         |
+| M05 — Persistence hardening and history | Complete locally; CI replayed in a Linux container; not committed or pushed |
+| M06–M12                                 | Not started                                                                 |
 
-| Issue  | Title                             | Status                                                     |
-| ------ | --------------------------------- | ---------------------------------------------------------- |
-| AG-001 | Bootstrap project                 | Complete                                                   |
-| AG-002 | Establish quality gates           | Complete                                                   |
-| AG-003 | Application shell                 | Complete                                                   |
-| AG-004 | Architecture documentation        | Complete                                                   |
-| AG-005 | MIDI utilities                    | Complete                                                   |
-| AG-006 | Music catalogs                    | Complete                                                   |
-| AG-007 | Audio pattern builder             | Complete                                                   |
-| AG-008 | Browser audio adapter             | Complete (stall and unlock-timeout hardening added in M03) |
-| AG-009 | Library preview/developer harness | Complete                                                   |
-| AG-010 | Shared exercise contracts         | Complete                                                   |
-| AG-011 | Database foundation               | Complete                                                   |
-| AG-012 | Session API                       | Complete                                                   |
-| AG-013 | Interval generator and presets    | Complete                                                   |
-| AG-014 | Training UI and state machine     | Complete                                                   |
-| AG-015 | Session summary                   | Complete                                                   |
-| AG-016 | Scale recognition                 | Complete (manual listening of each scale outstanding)      |
-| AG-017 | Chord quality recognition         | Complete (manual listening check outstanding)              |
-| AG-018 | Reusable configuration and UI     | Complete                                                   |
-| AG-019 | Preset and generation tests       | Complete                                                   |
+| Issue  | Title                               | Status                                                     |
+| ------ | ----------------------------------- | ---------------------------------------------------------- |
+| AG-001 | Bootstrap project                   | Complete                                                   |
+| AG-002 | Establish quality gates             | Complete                                                   |
+| AG-003 | Application shell                   | Complete                                                   |
+| AG-004 | Architecture documentation          | Complete                                                   |
+| AG-005 | MIDI utilities                      | Complete                                                   |
+| AG-006 | Music catalogs                      | Complete                                                   |
+| AG-007 | Audio pattern builder               | Complete                                                   |
+| AG-008 | Browser audio adapter               | Complete (stall and unlock-timeout hardening added in M03) |
+| AG-009 | Library preview/developer harness   | Complete                                                   |
+| AG-010 | Shared exercise contracts           | Complete                                                   |
+| AG-011 | Database foundation                 | Complete                                                   |
+| AG-012 | Session API                         | Complete                                                   |
+| AG-013 | Interval generator and presets      | Complete                                                   |
+| AG-014 | Training UI and state machine       | Complete                                                   |
+| AG-015 | Session summary                     | Complete                                                   |
+| AG-016 | Scale recognition                   | Complete (manual listening of each scale outstanding)      |
+| AG-017 | Chord quality recognition           | Complete (manual listening check outstanding)              |
+| AG-018 | Reusable configuration and UI       | Complete                                                   |
+| AG-019 | Preset and generation tests         | Complete                                                   |
+| AG-020 | Lifecycle and concurrency hardening | Complete                                                   |
+| AG-021 | Time and timezone semantics         | Complete                                                   |
+| AG-022 | History and session detail          | Complete                                                   |
+| AG-023 | Settings persistence                | Complete                                                   |
+| AG-024 | Error handling and logging          | Complete                                                   |
+
+## 2026-11-27 — M05 / AG-020–AG-024
+
+- **Status:** all five issues implemented, with their acceptance criteria covered by automated
+  tests. Exit gate met: persistence, retry, history, and timezone tests pass against disposable
+  SQLite databases.
+- M03/M04 were pushed as `db65ee4`; GitHub CI run 46025954270 is green.
+
+### Changes
+
+- **AG-020 Lifecycle and concurrency**
+  - No locking changes were needed: IMMEDIATE transactions already serialize writers (ADR 0009).
+  - New proof in `tests/integration/hardening.test.ts`:
+    - Two or three connections act as tabs. Covered cases: a repeated create request, different
+      answers to the same question, and Finish in one tab followed by an answer and Next in the
+      other.
+    - A seeded 600-step random mix of create, next, answer, activity, and finish operations
+      checks database invariants after every step: one outstanding question at most, no phantom
+      attempts, lengths never exceeded, and consistent duration sums.
+  - Browser tests:
+    - 12 concurrent `next` requests produce one question.
+    - 12 concurrent conflicting answers produce one attempt.
+    - A second tab answering differently is shown the saved answer.
+    - Next after Finish in another tab shows the summary.
+    - An answer committed on the server whose response was lost is retried without a duplicate.
+  - Client: a 409 on Next now reloads the saved state.
+- **AG-021 Time and timezones**
+  - `src/lib/core/time/zoned.ts` provides local dates, DST-aware day ranges, and handling of a
+    missing midnight, using `Intl` only.
+  - Active practice time is an estimate (`ActivityTracker`): visible time, capped 2 minutes after
+    the last interaction.
+  - Checkpoints are saved per page visit (`session_activity`, migration `0001`). They travel with
+    answers and finish, every 30 s, when the page is hidden, and on `pagehide`.
+  - The response-time rules are unchanged, with new tests for interrupted and restored questions.
+- **AG-022 History and session detail**
+  - `/history` has filters (category, status, local dates in the profile timezone) and 20 sessions
+    per page. It shows every status (active sessions link to Resume) and uses cards on narrow
+    screens.
+  - `/sessions/[id]` now shows every answer with its explanation, time, replays, and a Listen
+    button that replays the stored audio without contacting the API. It also shows the start and
+    end times in the profile timezone, the unanswered count, and the stored configuration
+    (`describeConfig`).
+- **AG-023 Settings**
+  - `/settings` is a form action that also works without JavaScript. It saves theme, timezone
+    (validated IANA name, with a "Use <device timezone>" shortcut), default session length,
+    instrument (synth only), and default volume.
+  - The theme is rendered server-side into `<html data-theme>`.
+  - The default length pre-fills new sessions; the volume applies to training, library, and
+    replays.
+  - Existing sessions are never modified.
+- **AG-024 Errors and logging**
+  - `src/lib/server/log.ts` writes `[auralgrid]` log lines.
+  - Unexpected errors in the API and pages are logged with their stack and an 8-hex reference.
+    The browser gets only a generic message and the reference.
+  - Training messages and the error page show the reference; the error page also has "Try again".
+  - Expected refusals are logged as one line each.
+- **Fix found by the settings tests:** SvelteKit's form CSRF check compared the origin including
+  the scheme, but adapter-node assumes `https`. Every form submission over plain HTTP returned 403.
+  - Fix: the hook's host-based same-origin check now covers all mutations, and refuses form-type
+    bodies that have no `Origin`. Kit's check is disabled with `csrf.trustedOrigins: ['*']`.
+  - Unit and browser tests cover the fix; details are in ADR 0009.
+- Docs: ADR 0009; README (status, logs, security note); roadmap AG-020–AG-024 ticked.
+
+### Tests executed and actual results (2026-11-27, Node 24.22.3)
+
+| Check                                    | Result                                                                                                              |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `npm run verify` (macOS)                 | Exit 0: types 0 errors and 0 warnings, lint clean, format clean, build OK                                           |
+| Unit tests                               | 18 files, 189 passed                                                                                                |
+| Integration tests                        | 4 files, 58 passed (temporary SQLite files, including an upgrade from the first schema)                             |
+| Browser tests (macOS, 3 full runs)       | 155 passed, 9 skipped each run (6 skips: settings tests run only in desktop Chromium, as settings are global state) |
+| Full CI replay in `node:24.22.3` (Linux) | `npm ci` + `verify` (189 + 58) + all four browser projects with PulseAudio: 155 passed, 9 skipped                   |
+| Mutation check                           | Removing the "session has ended" guard on answers → 2 hardening tests fail; restored                                |
+| Visual review                            | History, session detail, and settings in light, dark, and 360 px mobile                                             |
+
+Timezone coverage: local midnight (Rome, New York), 23- and 25-hour DST days in both zones, the
+skipped midnight in America/Santiago, half-hour and 45-minute offsets, and every day of 2026 in four
+zones covered exactly once. History date filters were checked across the Rome DST day.
+
+### Known limitations
+
+- Two tabs open on the same session each count their visible time as practice time.
+- Replay counts after a reload only include plays since the reload (unchanged).
+- The settings browser tests run only in desktop Chromium: settings are global to the instance and
+  the browser projects share one database.
+- The dashboard (activity grids, KPIs) arrives in M06; statistics in M07; export in M08.
+- `npm audit`: unchanged (4 moderate advisories in dev-only drizzle-kit's esbuild, ADR 0007).
+
+### Next issue
+
+- Maintainer: approve committing and pushing M05.
+- Then **M06 / AG-025 — Activity queries.** It can reuse `localDateRange` and the profile timezone.
 
 ## 2026-11-27 — M03 / AG-010–AG-015 and M04 / AG-016–AG-019
 
@@ -133,18 +231,18 @@ adapter-node assumes `https` (fixed by comparing hosts, unit-tested).
 
 ### Known limitations
 
-- Active session duration is not measured (`null`): AG-021 (M05). Replay counts after a reload only
+- (Resolved in M05) Active session duration was not measured. Replay counts after a reload only
   include plays since the reload.
-- No dashboard, history, statistics, or settings yet (M05–M07). Volume is not persisted.
+- No dashboard, history, statistics, or settings yet (M05–M07). Volume is not persisted. (History,
+  settings, and volume: resolved in M05.)
 - `npm audit`: 4 moderate advisories in esbuild ≤ 0.24, pulled in by dev-only drizzle-kit and
   affecting esbuild's dev server, which is not used (ADR 0007).
 - The Train nav item is not highlighted on `/sessions/[id]` pages.
-- CI on GitHub is still red from the M02 push until these changes are pushed.
+- (Resolved) CI was red after the M02 push; green again since `db65ee4`.
 
 ### Next issue
 
-- Maintainer: approve committing and pushing (this also turns CI green again).
-- Then **M05 / AG-020 — Lifecycle and concurrency hardening.**
+- M05 (done; see above).
 
 ## 2026-11-27 — M02 / AG-005–AG-009
 

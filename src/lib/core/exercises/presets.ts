@@ -119,8 +119,14 @@ export function getPreset(id: string): Preset | undefined {
 	return PRESETS.find((preset) => preset.id === id);
 }
 
-/** Full configuration for a preset with the default settings (roadmap §4.2). */
-export function configFromPreset(preset: Preset): ExerciseConfig {
+/**
+ * Full configuration for a preset with the default settings (roadmap §4.2). `questionCount`
+ * applies the user's preferred session length (AG-023).
+ */
+export function configFromPreset(
+	preset: Preset,
+	questionCount: QuestionCount = DEFAULT_QUESTION_COUNT
+): ExerciseConfig {
 	const exercise = getExercise(preset.exerciseId);
 	if (!exercise) throw new RangeError(`Preset ${preset.id} refers to unknown exercise`);
 	return {
@@ -133,7 +139,7 @@ export function configFromPreset(preset: Preset): ExerciseConfig {
 		rootMode: 'random',
 		instrument: 'synth',
 		tempoBpm: DEFAULT_TEMPO_BPM,
-		questionCount: DEFAULT_QUESTION_COUNT,
+		questionCount,
 		mode: 'practice',
 		presetId: `${preset.id}@${preset.version}`
 	} as ExerciseConfig;

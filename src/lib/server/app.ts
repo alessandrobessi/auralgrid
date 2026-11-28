@@ -16,12 +16,17 @@ import {
 	syncExerciseDefinitions,
 	type DatabaseHandle
 } from './db/connection.js';
+import { log } from './log.js';
+import { createHistoryService, type HistoryService } from './services/history.js';
+import { createSettingsService, type SettingsService } from './services/settings.js';
 import { createTrainingService, type TrainingService } from './services/training.js';
 
 interface AppState {
 	database: DatabaseHandle;
 	userId: string;
 	training: TrainingService;
+	history: HistoryService;
+	settings: SettingsService;
 }
 
 let state: AppState | undefined;
@@ -50,8 +55,15 @@ export function initializeApp(): AppState {
 			timezone: resolveTimezone(),
 			now: Date.now()
 		});
-		state = { database, userId, training: createTrainingService({ db: database.db }) };
-		console.info(`[auralgrid] Database ready at ${DATABASE_PATH}`);
+		const { db } = database;
+		state = {
+			database,
+			userId,
+			training: createTrainingService({ db }),
+			history: createHistoryService({ db }),
+			settings: createSettingsService({ db })
+		};
+		log('info', 'Database ready', { path: DATABASE_PATH });
 		return state;
 	} catch (error) {
 		database?.close();

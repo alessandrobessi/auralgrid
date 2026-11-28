@@ -9,11 +9,22 @@
  *
  * Controls are derived from the phase, so duplicate submissions and overlapping playback are
  * impossible. The server is the source of truth: answers are shown only after it confirms them.
+ *
+ * Active practice time (AG-021) is estimated per page visit by an `ActivityTracker` and saved as
+ * idempotent checkpoints: with every answer, on finish, periodically, and when the page is hidden
+ * or left.
  */
 
-import type { AnswerResult, PublicQuestion, SessionDto, SessionState } from '#lib/contracts/api.js';
-import { isPlaybackCancelled, type AudioEngine } from '#lib/audio/types.js';
+import type {
+	ActivityCheckpoint,
+	AnswerResult,
+	PublicQuestion,
+	SessionDto,
+	SessionState
+} from '#lib/contracts/api.js';
+import { DEFAULT_VOLUME, isPlaybackCancelled, type AudioEngine } from '#lib/audio/types.js';
 import { ActiveTimer } from './active-timer.js';
+import { ActivityTracker } from './activity-tracker.js';
 import { ApiError, type TrainingApi } from './api.js';
 
 export type TrainingPhase =
@@ -33,6 +44,10 @@ export interface TrainingDependencies {
 	loadEngine: () => Promise<AudioEngine>;
 	/** Monotonic clock in ms. */
 	now?: () => number;
+	/** Creates the ID of this page visit's activity segment. */
+	createId?: () => string;
+	/** Initial master volume (the user's saved preference). */
+	volume?: number;
 	/** Page visibility source; omitted in non-browser tests. */
 	visibility?: {
 		isVisible(): boolean;
@@ -73,6 +88,10 @@ export class TrainingSession {
 	readonly #deps: Required<Omit<TrainingDependencies, 'visibility'>> &
 		Pick<TrainingDependencies, 'visibility'>;
 	readonly #timer = new ActiveTimer();
+	readonly #segmentId: string;
+	#activity: ActivityTracker | null = null;
+	/** Last active time the server confirmed for this visit. */
+	#savedActiveMs = 0;
 	/** False when the question was restored after a reload: its response time is unknown. */
 	#timingReliable = true;
 	#playback: AbortController | null = null;
@@ -80,16 +99,30 @@ export class TrainingSession {
 	#unsubscribe: (() => void) | null = null;
 
 	constructor(deps: TrainingDependencies) {
-		this.#deps = { now: () => performance.now(), ...deps };
+		this.#deps = {
+			now: () => performance.now(),
+			createId: () => crypto.randomUUID(),
+			volume: DEFAULT_VOLUME,
+			...deps
+		};
+		this.#segmentId = this.#deps.createId();
 	}
 
 	/** Starts from server state (initial page load or a reload). Browser only. */
 	async start(state: SessionState): Promise<void> {
+		this.#activity ??= new ActivityTracker(
+			this.#deps.now(),
+			this.#deps.visibility?.isVisible() ?? true
+		);
 		this.#unsubscribe ??=
 			this.#deps.visibility?.subscribe((visible) => {
 				const now = this.#deps.now();
+				this.#activity?.setVisible(visible, now);
 				if (visible) this.#timer.resume(now);
-				else this.#timer.pause(now);
+				else {
+					this.#timer.pause(now);
+					void this.saveActivity({ keepalive: true });
+				}
 			}) ?? null;
 		this.session = state.session;
 		if (state.session.status !== 'active') {
@@ -115,6 +148,7 @@ export class TrainingSession {
 		const isFirstPlay = this.phase === 'ready';
 		if (this.phase === 'awaiting-answer') this.replayCount++;
 		this.message = null;
+		this.noteInteraction();
 
 		this.#playback?.abort();
 		const controller = new AbortController();
@@ -145,17 +179,21 @@ export class TrainingSession {
 		if (!question.options.some((option) => option.id === optionId)) return;
 
 		this.#stopAudio();
+		this.noteInteraction();
 		this.selected = optionId;
 		this.message = null;
 		this.phase = 'submitting';
 		const responseTimeMs = this.#timingReliable ? this.#timer.elapsed(this.#deps.now()) : null;
+		const activity = this.checkpoint();
 		try {
 			const response = await this.#deps.api.answer(session.id, {
 				questionId: question.id,
 				selectedAnswer: optionId,
 				responseTimeMs,
-				replayCount: this.replayCount
+				replayCount: this.replayCount,
+				...(activity ? { activity } : {})
 			});
+			if (activity) this.#savedActiveMs = Math.max(this.#savedActiveMs, activity.activeMs);
 			this.result = response.result;
 			this.session = response.session;
 			this.#timer.reset();
@@ -167,10 +205,12 @@ export class TrainingSession {
 				return;
 			}
 			this.phase = 'awaiting-answer';
-			this.message =
+			this.message = withReference(
 				error instanceof ApiError && error.status === 0
 					? 'Your answer was not saved: the server could not be reached. Select an answer to try again.'
-					: 'Your answer was not saved. Select an answer to try again.';
+					: 'Your answer was not saved. Select an answer to try again.',
+				error
+			);
 		}
 	}
 
@@ -182,7 +222,7 @@ export class TrainingSession {
 	}
 
 	/** Ends the session (early finish or after the last answer). */
-	async finish(activeDurationMs: number | null = null): Promise<void> {
+	async finish(): Promise<void> {
 		const session = this.session;
 		if (!session || (!this.canFinish && this.phase !== 'complete')) return;
 		if (this.phase === 'complete' && session.status !== 'active') return;
@@ -190,12 +230,41 @@ export class TrainingSession {
 		const previous = this.phase;
 		this.phase = 'finishing';
 		this.message = null;
+		const activity = this.checkpoint();
 		try {
-			this.session = await this.#deps.api.finish(session.id, { activeDurationMs });
+			this.session = await this.#deps.api.finish(session.id, activity ? { activity } : {});
 			this.phase = 'complete';
-		} catch {
+		} catch (error) {
 			this.phase = previous === 'playing' ? 'awaiting-answer' : previous;
-			this.message = 'The session could not be finished. Try again.';
+			this.message = withReference('The session could not be finished. Try again.', error);
+		}
+	}
+
+	/** Records user activity (pointer or keyboard input on the training page). */
+	noteInteraction(): void {
+		this.#activity?.interaction(this.#deps.now());
+	}
+
+	/** The current active-time checkpoint of this visit, or null before `start`. */
+	checkpoint(): ActivityCheckpoint | null {
+		if (!this.#activity) return null;
+		return { segmentId: this.#segmentId, activeMs: this.#activity.total(this.#deps.now()) };
+	}
+
+	/**
+	 * Saves the active time of this visit if it grew since the last save. Failures are ignored:
+	 * the next checkpoint (or answer) carries the cumulative value again.
+	 */
+	async saveActivity(options: { keepalive?: boolean } = {}): Promise<void> {
+		const session = this.session;
+		const checkpoint = this.checkpoint();
+		if (!session || session.status !== 'active' || !checkpoint) return;
+		if (checkpoint.activeMs <= this.#savedActiveMs) return;
+		try {
+			await this.#deps.api.activity(session.id, checkpoint, options);
+			this.#savedActiveMs = Math.max(this.#savedActiveMs, checkpoint.activeMs);
+		} catch {
+			/* Best effort; see above. */
 		}
 	}
 
@@ -204,11 +273,13 @@ export class TrainingSession {
 	}
 
 	setVolume(value: number): void {
+		this.#deps.volume = value;
 		this.#engine?.setVolume(value);
 	}
 
-	/** Releases listeners and stops audio (call when leaving the page). */
+	/** Releases listeners, stops audio, and saves the active time (call when leaving the page). */
 	destroy(): void {
+		void this.saveActivity({ keepalive: true });
 		this.#stopAudio();
 		this.#unsubscribe?.();
 		this.#unsubscribe = null;
@@ -228,9 +299,14 @@ export class TrainingSession {
 				return;
 			}
 			this.#showQuestion(response.question, true);
-		} catch {
+		} catch (error) {
+			if (error instanceof ApiError && error.status === 409) {
+				// The session was finished elsewhere (another tab): show its saved state.
+				await this.#reload('This session was finished in another window.');
+				return;
+			}
 			this.phase = previous === 'loading' ? 'error' : previous;
-			this.message = 'The next question could not be loaded. Try again.';
+			this.message = withReference('The next question could not be loaded. Try again.', error);
 		}
 	}
 
@@ -264,7 +340,13 @@ export class TrainingSession {
 	}
 
 	async #loadEngine(): Promise<AudioEngine> {
-		this.#engine ??= await this.#deps.loadEngine();
+		if (!this.#engine) {
+			const engine = await this.#deps.loadEngine();
+			if (!this.#engine) {
+				this.#engine = engine;
+				engine.setVolume(this.#deps.volume);
+			}
+		}
 		return this.#engine;
 	}
 
@@ -276,4 +358,11 @@ export class TrainingSession {
 			this.phase = this.result ? 'feedback' : this.#timer.started ? 'awaiting-answer' : 'ready';
 		}
 	}
+}
+
+/** Appends the server's error reference, if any, so a problem can be matched to the log. */
+function withReference(message: string, error: unknown): string {
+	return error instanceof ApiError && error.reference
+		? `${message} (Reference ${error.reference})`
+		: message;
 }

@@ -110,12 +110,4 @@ export function ensureLocalProfile(db: AppDatabase, seed: ProfileSeed): string {
 	);
 }
 
-/** True when the timezone is a valid IANA name for this runtime. */
-export function isValidTimezone(timezone: string): boolean {
-	try {
-		new Intl.DateTimeFormat('en', { timeZone: timezone });
-		return true;
-	} catch {
-		return false;
-	}
-}
+export { isValidTimezone } from '#lib/core/time/zoned.js';

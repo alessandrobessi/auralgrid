@@ -8,7 +8,8 @@
 import type { Rng } from '../random.js';
 import type { AudioPattern, InstrumentId } from '../music/patterns.js';
 
-export type Category = 'interval' | 'scale' | 'chord';
+export const CATEGORIES = ['interval', 'scale', 'chord'] as const;
+export type Category = (typeof CATEGORIES)[number];
 export type TrainingMode = 'practice' | 'assessment' | 'adaptive';
 export type StructureId = string;
 

@@ -2,21 +2,30 @@
 	import { onMount } from 'svelte';
 	import type { SessionState } from '#lib/contracts/api.js';
 	import { loadBrowserAudioEngine } from '#lib/audio/browser.js';
-	import { DEFAULT_VOLUME } from '#lib/audio/types.js';
 	import { createTrainingApi } from '#lib/training/api.js';
 	import { TrainingSession } from '#lib/training/training-session.svelte.js';
 
 	interface Props {
 		initial: SessionState;
+		/** Initial volume (saved preference). */
+		initialVolume: number;
 		/** Called once the session has ended, so the page can show the summary. */
 		oncomplete: () => void;
 	}
 
-	let { initial, oncomplete }: Props = $props();
+	let { initial, initialVolume, oncomplete }: Props = $props();
 
+	/** How often active time is saved while the page stays open. */
+	const CHECKPOINT_INTERVAL_MS = 30_000;
+
+	// The saved volume is the starting point; later changes come from the slider on this page.
+	// svelte-ignore state_referenced_locally
+	let volume = $state(initialVolume);
 	const training = new TrainingSession({
 		api: createTrainingApi(),
 		loadEngine: loadBrowserAudioEngine,
+		// svelte-ignore state_referenced_locally
+		volume: initialVolume,
 		visibility: {
 			isVisible: () => document.visibilityState === 'visible',
 			subscribe(listener) {
@@ -27,7 +36,6 @@
 		}
 	});
 
-	let volume = $state(DEFAULT_VOLUME);
 	const session = $derived(training.session);
 	const question = $derived(training.question);
 	const result = $derived(training.result);
@@ -36,7 +44,19 @@
 
 	onMount(() => {
 		void training.start(initial);
-		return () => training.destroy();
+		const interval = setInterval(() => void training.saveActivity(), CHECKPOINT_INTERVAL_MS);
+		const onpagehide = () => void training.saveActivity({ keepalive: true });
+		const oninput = () => training.noteInteraction();
+		window.addEventListener('pagehide', onpagehide);
+		window.addEventListener('pointerdown', oninput, { passive: true });
+		window.addEventListener('keydown', oninput, { passive: true });
+		return () => {
+			clearInterval(interval);
+			window.removeEventListener('pagehide', onpagehide);
+			window.removeEventListener('pointerdown', oninput);
+			window.removeEventListener('keydown', oninput);
+			training.destroy();
+		};
 	});
 
 	$effect(() => {

@@ -13,5 +13,9 @@
 <PageHeader title={definition.name} description={definition.description} />
 
 {#key `${data.exerciseId}:${data.presetId}`}
-	<ExerciseConfigForm {definition} initialPresetId={data.presetId} />
+	<ExerciseConfigForm
+		{definition}
+		initialPresetId={data.presetId}
+		defaultQuestionCount={data.settings.defaultQuestionCount}
+	/>
 {/key}

@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { answerCurrent, answers, startSession, trackErrors, useSilentAudio } from './helpers.js';
 
 /**
  * Interval training workflows (AG-014, AG-015) with the silent audio engine, which finishes each
@@ -6,43 +7,8 @@ import { expect, test, type Page } from '@playwright/test';
  */
 
 test.beforeEach(async ({ page }) => {
-	await page.addInitScript(() => localStorage.setItem('auralgrid:audio', 'silent'));
+	await useSilentAudio(page);
 });
-
-function trackErrors(page: Page) {
-	const errors: string[] = [];
-	page.on('pageerror', (error) => errors.push(error.message));
-	page.on('console', (message) => {
-		// Failed requests deliberately aborted by a test are expected console noise.
-		if (message.type() === 'error' && !message.text().includes('Failed to load resource')) {
-			errors.push(message.text());
-		}
-	});
-	return errors;
-}
-
-async function startSession(
-	page: Page,
-	preset = 'basic-intervals',
-	questions = '10',
-	exercise = 'interval-recognition'
-) {
-	await page.goto(`/train/${exercise}?preset=${preset}`);
-	await page.waitForLoadState('networkidle');
-	await page.getByLabel('Questions').selectOption(questions);
-	await page.getByRole('button', { name: 'Start session' }).click();
-	await expect(page).toHaveURL(/\/sessions\/[0-9a-f-]{36}$/);
-	await expect(page.getByTestId('progress')).toHaveText(/Question 1/);
-}
-
-const answers = (page: Page) => page.getByRole('list', { name: 'Answers' }).getByRole('button');
-
-async function answerCurrent(page: Page, optionIndex = 0) {
-	await page.getByRole('button', { name: /Play/ }).click();
-	await expect(answers(page).first()).toBeEnabled();
-	await answers(page).nth(optionIndex).click();
-	await expect(page.getByTestId('feedback')).toHaveText(/Correct|Incorrect/);
-}
 
 test('completes a 10-question interval session and shows the summary', async ({ page }) => {
 	const errors = trackErrors(page);
@@ -59,7 +25,8 @@ test('completes a 10-question interval session and shows the summary', async ({ 
 	await expect(page.getByRole('heading', { name: 'Session summary' })).toBeVisible();
 	await expect(page.getByTestId('session-status')).toHaveText('Completed');
 	await expect(page.getByTestId('summary-score')).toHaveText(/\d+ \/ 10/);
-	await expect(page.getByRole('row')).toHaveCount(6);
+	await expect(page.getByTestId('by-target').getByRole('row')).toHaveCount(6);
+	await expect(page.getByTestId('attempts-table').getByRole('row')).toHaveCount(11);
 	expect(errors).toEqual([]);
 });
 

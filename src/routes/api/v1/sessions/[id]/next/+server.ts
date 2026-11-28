@@ -4,8 +4,8 @@ import { handleApi, readJson } from '#lib/server/http/responses.js';
 import type { RequestHandler } from './$types';
 
 /** The outstanding or next question, or an explicit completion state. Idempotent. */
-export const POST: RequestHandler = ({ params, locals, request }) =>
-	handleApi(async () => {
-		await readJson(request, z.strictObject({}));
-		return Response.json(app().training.nextQuestion(locals.userId, params.id));
+export const POST: RequestHandler = (event) =>
+	handleApi(event, async () => {
+		await readJson(event.request, z.strictObject({}));
+		return Response.json(app().training.nextQuestion(event.locals.userId, event.params.id));
 	});

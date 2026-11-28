@@ -843,11 +843,11 @@ Build persistence in the first vertical slice rather than waiting until all exer
 
 **Goal:** make real training data reliable and inspectable.
 
-- [ ] **AG-020 — Lifecycle and concurrency hardening.** Test repeated create/next/answer/finish requests, multi-tab conflicting actions, restart, and refresh. Acceptance: one scored answer per question and at most one outstanding question per session; no phantom attempts.
-- [ ] **AG-021 — Time and timezone semantics.** Implement timezone-aware date boundaries, response-time measurement, and documented active-duration estimates. Acceptance: tests cover local midnight, DST changes, hidden-tab timing behavior, and null timing after an interrupted question.
-- [ ] **AG-022 — History and session detail.** Implement paginated history, filters, status, per-attempt feedback, and historical replay. Acceptance: user sees all real sessions; library and historical playback never create attempts.
-- [ ] **AG-023 — Settings persistence.** Save timezone, default length, theme, instrument, and supported preferences. Acceptance: settings survive reload; changes do not modify historical session configs.
-- [ ] **AG-024 — Error handling and logging.** Add safe error DTOs and meaningful server logs without sensitive internals in browser responses. Acceptance: simulated database/API error is visible and recoverable; confirmed answers never disappear silently.
+- [x] **AG-020 — Lifecycle and concurrency hardening.** Test repeated create/next/answer/finish requests, multi-tab conflicting actions, restart, and refresh. Acceptance: one scored answer per question and at most one outstanding question per session; no phantom attempts.
+- [x] **AG-021 — Time and timezone semantics.** Implement timezone-aware date boundaries, response-time measurement, and documented active-duration estimates. Acceptance: tests cover local midnight, DST changes, hidden-tab timing behavior, and null timing after an interrupted question.
+- [x] **AG-022 — History and session detail.** Implement paginated history, filters, status, per-attempt feedback, and historical replay. Acceptance: user sees all real sessions; library and historical playback never create attempts.
+- [x] **AG-023 — Settings persistence.** Save timezone, default length, theme, instrument, and supported preferences. Acceptance: settings survive reload; changes do not modify historical session configs.
+- [x] **AG-024 — Error handling and logging.** Add safe error DTOs and meaningful server logs without sensitive internals in browser responses. Acceptance: simulated database/API error is visible and recoverable; confirmed answers never disappear silently.
 
 **Exit gate:** persistence, retries, history, and timezone tests pass against a disposable SQLite database.
 

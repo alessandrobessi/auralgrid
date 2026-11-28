@@ -23,26 +23,41 @@ export const createSessionRequestSchema = z.strictObject({
 	config: z.unknown()
 });
 
+/**
+ * Active-time checkpoint for one visit to a session page (AG-021, ADR 0009). `activeMs` is the
+ * cumulative active time of that visit; repeated reports keep the maximum, so retries are safe.
+ */
+export const activityCheckpointSchema = z.strictObject({
+	segmentId: z.uuid(),
+	activeMs: z.int().min(0).max(86_400_000)
+});
+export type ActivityCheckpoint = z.infer<typeof activityCheckpointSchema>;
+
 export const answerSubmissionSchema = z.strictObject({
 	questionId: z.string().min(1).max(64),
 	selectedAnswer: z.string().min(1).max(32),
 	/** Active foreground time from the end of the first playback to the answer; null if unknown. */
 	responseTimeMs: z.int().min(0).max(3_600_000).nullable(),
 	/** Plays after the first one, before answering. */
-	replayCount: z.int().min(0).max(10_000)
+	replayCount: z.int().min(0).max(10_000),
+	/** Active-time checkpoint of the current visit, so the last answer also saves the duration. */
+	activity: activityCheckpointSchema.optional()
 });
 export type AnswerSubmission = z.infer<typeof answerSubmissionSchema>;
 
 export const finishSessionRequestSchema = z.strictObject({
-	activeDurationMs: z.int().min(0).max(86_400_000).nullable().optional()
+	/** Final checkpoint of the visit that finishes the session. */
+	activity: activityCheckpointSchema.optional()
 });
 export type FinishSessionRequest = z.infer<typeof finishSessionRequestSchema>;
+
+export const SESSION_STATUSES = ['active', 'completed', 'incomplete', 'abandoned'] as const;
 
 // ---------------------------------------------------------------------------------------------
 // Responses
 // ---------------------------------------------------------------------------------------------
 
-export type SessionStatus = 'active' | 'completed' | 'incomplete' | 'abandoned';
+export type SessionStatus = (typeof SESSION_STATUSES)[number];
 
 export interface SessionDto {
 	id: string;
@@ -58,6 +73,7 @@ export interface SessionDto {
 	questionCount: number | null;
 	answeredCount: number;
 	correctCount: number;
+	/** Estimated active practice time (sum of checkpoints); null when never measured. */
 	activeDurationMs: number | null;
 }
 
@@ -99,6 +115,7 @@ export type NextQuestionResponse =
 	| { status: 'complete'; session: SessionDto };
 
 export interface AttemptSummary {
+	questionId: string;
 	sequence: number;
 	target: StructureId;
 	targetLabel: string;
@@ -109,6 +126,11 @@ export interface AttemptSummary {
 	replayCount: number;
 	actualPlayback: string;
 	rootMidi: number;
+	answeredAt: number;
+	/** The stored audio snapshot, for historical replay (never creates an attempt). */
+	audio: AudioPattern;
+	/** Short explanation of the correct answer. */
+	explanation: string;
 }
 
 export interface SessionSummary {
@@ -119,11 +141,52 @@ export interface SessionSummary {
 	attempts: AttemptSummary[];
 	medianResponseTimeMs: number | null;
 	responseTimeSamples: number;
+	/** Questions that were issued but never answered (not scored, not wrong). */
+	unansweredCount: number;
+}
+
+// ---------------------------------------------------------------------------------------------
+// History (AG-022)
+// ---------------------------------------------------------------------------------------------
+
+export const HISTORY_PAGE_SIZE = 20;
+
+export interface HistoryFilters {
+	category?: Category;
+	status?: SessionStatus;
+	/** Inclusive local dates (YYYY-MM-DD) in the profile timezone. */
+	from?: string;
+	to?: string;
+}
+
+export interface HistoryItem extends SessionDto {
+	/** Preset name, or null for a custom configuration. */
+	presetName: string | null;
+	accuracy: number | null;
+}
+
+export interface HistoryPage {
+	items: HistoryItem[];
+	filters: HistoryFilters;
+	page: number;
+	pageCount: number;
+	total: number;
+	timezone: string;
+}
+
+export interface ActivityResponse {
+	activeDurationMs: number | null;
 }
 
 export type ApiErrorCode =
 	'invalid_request' | 'invalid_config' | 'not_found' | 'conflict' | 'forbidden' | 'internal';
 
 export interface ApiErrorBody {
-	error: { code: ApiErrorCode; message: string; details?: unknown };
+	error: {
+		code: ApiErrorCode;
+		message: string;
+		details?: unknown;
+		/** Correlates an unexpected error with the server log; contains no internals. */
+		reference?: string;
+	};
 }

@@ -1,4 +1,7 @@
 import { execFileSync } from 'node:child_process';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
 	ensureLocalProfile,
@@ -11,6 +14,22 @@ import { countRows, createTestDatabase, seedsFromRegistry, type TestDatabase } f
 
 let handle: TestDatabase;
 afterEach(() => handle?.cleanup());
+
+const journal = JSON.parse(readFileSync('drizzle/meta/_journal.json', 'utf8')) as {
+	entries: { tag: string }[];
+};
+const MIGRATION_COUNT = journal.entries.length;
+
+/** A copy of the migrations folder that stops after the given number of migrations. */
+function migrationsUpTo(count: number): string {
+	const dir = mkdtempSync(join(tmpdir(), 'auralgrid-migrations-'));
+	cpSync('drizzle', dir, { recursive: true });
+	writeFileSync(
+		join(dir, 'meta', '_journal.json'),
+		JSON.stringify({ ...journal, entries: journal.entries.slice(0, count) })
+	);
+	return dir;
+}
 
 const session = (overrides: Partial<typeof sessions.$inferInsert> = {}) => ({
 	id: 's1',
@@ -65,6 +84,7 @@ describe('migrations', () => {
 			'attempts',
 			'exercise_definitions',
 			'questions',
+			'session_activity',
 			'sessions',
 			'user_settings',
 			'users'
@@ -77,7 +97,40 @@ describe('migrations', () => {
 		migrateDatabase(handle.db);
 		migrateDatabase(handle.db);
 		expect(countRows(handle, 'sessions')).toBe(1);
-		expect(countRows(handle, '__drizzle_migrations')).toBe(1);
+		expect(countRows(handle, '__drizzle_migrations')).toBe(MIGRATION_COUNT);
+	});
+
+	it('upgrade a database created by the first schema without losing data', () => {
+		const dir = mkdtempSync(join(tmpdir(), 'auralgrid-upgrade-'));
+		const oldMigrations = migrationsUpTo(1);
+		try {
+			const file = join(dir, 'old.sqlite');
+			const old = openDatabase(file);
+			migrateDatabase(old.db, oldMigrations);
+			syncExerciseDefinitions(old.db, seedsFromRegistry());
+			const userId = ensureLocalProfile(old.db, { timezone: 'Europe/Rome', now: 1 });
+			old.db
+				.insert(sessions)
+				.values({ ...session(), userId, activeDurationMs: 42_000 })
+				.run();
+			old.close();
+
+			const upgraded = openDatabase(file);
+			migrateDatabase(upgraded.db);
+			const rows = upgraded.sqlite.prepare('select id, active_duration_ms from sessions').all();
+			expect(rows).toEqual([{ id: 's1', active_duration_ms: 42_000 }]);
+			const tables = upgraded.sqlite
+				.prepare("select name from sqlite_master where name = 'session_activity'")
+				.all();
+			expect(tables).toHaveLength(1);
+			expect(
+				upgraded.sqlite.prepare('select count(*) as n from __drizzle_migrations').get()
+			).toEqual({ n: MIGRATION_COUNT });
+			upgraded.close();
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+			rmSync(oldMigrations, { recursive: true, force: true });
+		}
 	});
 
 	it('creates the required indexes', () => {

@@ -127,3 +127,24 @@ export const userSettings = sqliteTable(
 	},
 	(t) => [primaryKey({ columns: [t.userId, t.key] })]
 );
+
+/**
+ * Active-duration checkpoints (AG-021, ADR 0009). Each visit to a session page reports the
+ * cumulative active time of its own segment; reports are idempotent (the maximum is kept).
+ * `sessions.active_duration_ms` caches the sum and can be rebuilt from this table.
+ */
+export const sessionActivity = sqliteTable(
+	'session_activity',
+	{
+		sessionId: text('session_id')
+			.notNull()
+			.references(() => sessions.id),
+		segmentId: text('segment_id').notNull(),
+		activeMs: integer('active_ms').notNull(),
+		updatedAt: integer('updated_at').notNull()
+	},
+	(t) => [
+		primaryKey({ columns: [t.sessionId, t.segmentId] }),
+		check('session_activity_ms', sql`${t.activeMs} >= 0`)
+	]
+);

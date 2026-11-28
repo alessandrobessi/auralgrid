@@ -12,6 +12,7 @@ import type {
 } from '#lib/contracts/api.js';
 import { intervalPattern } from '#lib/core/music/patterns.js';
 
+const SEGMENT = '00000000-0000-4000-8000-000000000099';
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 function sessionDto(overrides: Partial<SessionDto> = {}): SessionDto {
@@ -120,6 +121,7 @@ function fakeApi(overrides: Partial<TrainingApi> = {}) {
 			});
 		}),
 		finish: vi.fn(() => Promise.resolve(sessionDto({ status: 'incomplete', endedAt: 1 }))),
+		activity: vi.fn(() => Promise.resolve({ activeDurationMs: 0 })),
 		...overrides
 	};
 	return api;
@@ -134,6 +136,7 @@ function setup(api = fakeApi()) {
 		api,
 		loadEngine: () => Promise.resolve(audio.engine),
 		now: () => clock,
+		createId: () => SEGMENT,
 		visibility: {
 			isVisible: () => visible,
 			subscribe: (l) => {
@@ -213,8 +216,16 @@ describe('TrainingSession', () => {
 			questionId: 'q1',
 			selectedAnswer: 'M3',
 			responseTimeMs: 1800,
-			replayCount: 1
+			replayCount: 1,
+			// Active practice time also excludes the hidden period.
+			activity: { segmentId: SEGMENT, activeMs: 1800 }
 		});
+		// Hiding the page saved a checkpoint that survives unloading.
+		expect(api.activity).toHaveBeenCalledWith(
+			's1',
+			{ segmentId: SEGMENT, activeMs: 1500 },
+			{ keepalive: true }
+		);
 		expect(training.phase).toBe('feedback');
 		expect(training.result).toMatchObject({ isCorrect: false, correctLabel: 'Minor third' });
 	});
@@ -331,13 +342,16 @@ describe('TrainingSession', () => {
 		expect(training.isLastQuestion).toBe(true);
 	});
 
-	it('finishes early and stops audio', async () => {
-		const { training, audio, api } = setup();
+	it('finishes early with the final activity checkpoint and stops audio', async () => {
+		const { training, audio, api, advanceClock } = setup();
 		await training.start(emptyState());
+		advanceClock(42_000);
 		void training.play();
 		await tick();
-		await training.finish(42_000);
-		expect(api.finish).toHaveBeenCalledWith('s1', { activeDurationMs: 42_000 });
+		await training.finish();
+		expect(api.finish).toHaveBeenCalledWith('s1', {
+			activity: { segmentId: SEGMENT, activeMs: 42_000 }
+		});
 		expect(training.phase).toBe('complete');
 		expect(audio.stops).toBeGreaterThan(0);
 	});
@@ -357,5 +371,122 @@ describe('TrainingSession', () => {
 		await training.start({ session: sessionDto({ status: 'completed' }), current: null });
 		expect(training.phase).toBe('complete');
 		expect(api.next).not.toHaveBeenCalled();
+	});
+
+	it('never invents a response time for an interrupted question (AG-021)', async () => {
+		// The first playback is interrupted (Stop), so timing never starts and answers stay locked.
+		const { training, audio, api, advanceClock } = setup();
+		await training.start(emptyState());
+		void training.play();
+		await tick();
+		training.stopAudio();
+		await audio.finishPlayback();
+		expect(training.phase).toBe('ready');
+		expect(training.canAnswer).toBe(false);
+
+		// After a reload the same question is restored with unknown timing, even after a full play.
+		const q = question(1);
+		const restored = setup(api);
+		await restored.training.start({
+			session: sessionDto(),
+			current: { question: q, result: null }
+		});
+		void restored.training.play();
+		await restored.audio.finishPlayback();
+		advanceClock(5_000);
+		restored.advanceClock(5_000);
+		await restored.training.answer('m3');
+		const submission = vi.mocked(api.answer).mock.calls.at(-1)![1];
+		expect(submission.responseTimeMs).toBeNull();
+		expect(submission.replayCount).toBe(0);
+	});
+
+	it('shows the saved state when Next finds the session finished in another window', async () => {
+		const api = fakeApi();
+		const { training, audio } = setup(api);
+		await training.start(emptyState());
+		void training.play();
+		await audio.finishPlayback();
+		await training.answer('m3');
+		api.next = vi.fn(() => Promise.reject(new ApiError(409, 'conflict', 'This session has ended')));
+		api.getSession = vi.fn(() =>
+			Promise.resolve({
+				session: sessionDto({ status: 'incomplete', answeredCount: 1, endedAt: 5 }),
+				current: null
+			})
+		);
+		await training.next();
+		expect(training.phase).toBe('complete');
+		expect(training.session?.status).toBe('incomplete');
+		expect(training.message).toMatch(/finished in another window/);
+	});
+
+	it('includes the server error reference in messages about unexpected failures', async () => {
+		const api = fakeApi({
+			answer: vi.fn(() =>
+				Promise.reject(
+					new ApiError(500, 'internal', 'An unexpected error occurred', undefined, 'abcd1234')
+				)
+			)
+		});
+		const { training, audio } = setup(api);
+		await training.start(emptyState());
+		void training.play();
+		await audio.finishPlayback();
+		await training.answer('m3');
+		expect(training.phase).toBe('awaiting-answer');
+		expect(training.selected).toBe('m3');
+		expect(training.message).toMatch(/not saved.*Reference abcd1234/);
+	});
+
+	it('saves activity checkpoints only when they grow, and ignores failures', async () => {
+		const api = fakeApi({
+			activity: vi
+				.fn()
+				.mockRejectedValueOnce(new ApiError(0, 'network', 'offline'))
+				.mockResolvedValue({ activeDurationMs: 1 })
+		});
+		const { training, advanceClock } = setup(api);
+		await training.saveActivity();
+		expect(api.activity).not.toHaveBeenCalled();
+
+		await training.start(emptyState());
+		advanceClock(1_000);
+		await training.saveActivity();
+		await training.saveActivity();
+		expect(api.activity).toHaveBeenCalledTimes(2);
+		await training.saveActivity();
+		expect(api.activity).toHaveBeenCalledTimes(2);
+		advanceClock(1_000);
+		await training.saveActivity();
+		expect(vi.mocked(api.activity).mock.calls.at(-1)?.[1]).toEqual({
+			segmentId: SEGMENT,
+			activeMs: 2_000
+		});
+	});
+
+	it('does not send checkpoints for an ended session', async () => {
+		const { training, api, advanceClock } = setup();
+		await training.start({ session: sessionDto({ status: 'completed' }), current: null });
+		advanceClock(1_000);
+		await training.saveActivity();
+		training.destroy();
+		expect(api.activity).not.toHaveBeenCalled();
+	});
+
+	it('applies the saved volume when the audio engine loads', async () => {
+		const audio = manualEngine();
+		const setVolume = vi.spyOn(audio.engine, 'setVolume');
+		const training = new TrainingSession({
+			api: fakeApi(),
+			loadEngine: () => Promise.resolve(audio.engine),
+			now: () => 0,
+			createId: () => SEGMENT,
+			volume: 0.25
+		});
+		await training.start(emptyState());
+		void training.play();
+		await audio.finishPlayback();
+		expect(setVolume).toHaveBeenCalledWith(0.25);
 	});
 });

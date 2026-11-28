@@ -1,13 +1,175 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
+	import { enhance } from '$app/forms';
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import StatusNotice from '#lib/components/ui/StatusNotice.svelte';
+	import { INSTRUMENTS, THEMES, type Theme } from '#lib/contracts/settings.js';
+	import type { PageProps } from './$types';
+
+	let { data, form }: PageProps = $props();
+	const settings = $derived(data.settings);
+	const errors = $derived<Record<string, string>>(
+		form && 'fields' in form ? (form.fields ?? {}) : {}
+	);
+
+	const themeLabels: Record<Theme, string> = {
+		system: 'Follow system',
+		light: 'Light',
+		dark: 'Dark'
+	};
+	const lengths = [
+		{ value: '10', label: '10 questions' },
+		{ value: '20', label: '20 questions' },
+		{ value: '50', label: '50 questions' },
+		{ value: 'unlimited', label: 'Unlimited' }
+	];
+
+	let saving = $state(false);
+	let timezones = $state<string[]>([]);
+	let deviceTimezone = $state<string | null>(null);
+	// svelte-ignore state_referenced_locally
+	let timezone = $state(settings.timezone);
+	// svelte-ignore state_referenced_locally
+	let volume = $state(settings.volume);
+
+	onMount(() => {
+		deviceTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+		try {
+			timezones = Intl.supportedValuesOf('timeZone');
+		} catch {
+			timezones = [];
+		}
+	});
 </script>
 
-<PageHeader title="Settings" description="Theme, timezone, instrument, volume, and data export." />
+<svelte:head>
+	<title>Settings · AuralGrid</title>
+</svelte:head>
 
-<StatusNotice heading="Settings are not available yet" plannedIn="M05">
-	<p>
-		Persistent preferences are planned for milestone M05. The interface currently follows your
-		system light/dark preference.
+<PageHeader title="Settings" description="Preferences for this AuralGrid instance." />
+
+<form
+	method="POST"
+	class="max-w-xl space-y-6"
+	use:enhance={() => {
+		saving = true;
+		return async ({ update }) => {
+			await update({ reset: false });
+			saving = false;
+		};
+	}}
+>
+	<fieldset class="space-y-2">
+		<legend class="font-semibold">Theme</legend>
+		<div class="flex flex-wrap gap-4">
+			{#each THEMES as theme (theme)}
+				<label class="flex items-center gap-2 font-normal">
+					<input type="radio" name="theme" value={theme} checked={settings.theme === theme} />
+					{themeLabels[theme]}
+				</label>
+			{/each}
+		</div>
+	</fieldset>
+
+	<div class="space-y-1">
+		<label for="timezone" class="block">Timezone</label>
+		<div class="flex flex-wrap gap-2">
+			<input
+				id="timezone"
+				name="timezone"
+				list="timezone-list"
+				bind:value={timezone}
+				autocomplete="off"
+				spellcheck="false"
+				aria-invalid={errors.timezone ? 'true' : undefined}
+				aria-describedby="timezone-help"
+				class="min-w-64 flex-1"
+			/>
+			{#if deviceTimezone && deviceTimezone !== timezone}
+				<button
+					type="button"
+					class="btn btn-secondary"
+					onclick={() => (timezone = deviceTimezone ?? timezone)}
+				>
+					Use {deviceTimezone}
+				</button>
+			{/if}
+		</div>
+		<datalist id="timezone-list">
+			{#each timezones as zone (zone)}<option value={zone}></option>{/each}
+		</datalist>
+		<p id="timezone-help" class="text-sm text-muted">
+			An IANA name such as Europe/Rome. Defines which calendar day a session belongs to in history
+			and activity.
+		</p>
+		{#if errors.timezone}<p class="text-sm text-danger">{errors.timezone}</p>{/if}
+	</div>
+
+	<div class="space-y-1">
+		<label for="defaultQuestionCount" class="block">Default session length</label>
+		<select
+			id="defaultQuestionCount"
+			name="defaultQuestionCount"
+			value={settings.defaultQuestionCount === null
+				? 'unlimited'
+				: String(settings.defaultQuestionCount)}
+		>
+			{#each lengths as length (length.value)}
+				<option value={length.value}>{length.label}</option>
+			{/each}
+		</select>
+		<p class="text-sm text-muted">
+			Used when you start a new session; you can still change it there.
+		</p>
+	</div>
+
+	<div class="space-y-1">
+		<label for="instrument" class="block">Instrument</label>
+		<select id="instrument" name="instrument" value={settings.instrument}>
+			{#each INSTRUMENTS as instrument (instrument.id)}
+				<option value={instrument.id}>{instrument.label}</option>
+			{/each}
+		</select>
+		<p class="text-sm text-muted">The synthesizer is the only instrument in this version.</p>
+	</div>
+
+	<div class="space-y-1">
+		<label for="volume" class="block">Default volume: {Math.round(volume * 100)}%</label>
+		<input
+			id="volume"
+			name="volume"
+			type="range"
+			min="0"
+			max="1"
+			step="0.05"
+			bind:value={volume}
+			class="w-64 accent-(--ag-accent)"
+		/>
+		<p class="text-sm text-muted">Initial volume for training, the library, and replays.</p>
+	</div>
+
+	<div class="flex flex-wrap items-center gap-3">
+		<button type="submit" class="btn btn-primary" disabled={saving}>
+			{saving ? 'Saving…' : 'Save settings'}
+		</button>
+		<p role="status" aria-live="polite" class="text-sm">
+			{#if form && 'saved' in form && form.saved}
+				<span class="text-accent">Settings saved.</span>
+			{:else if form && 'fields' in form}
+				<span class="text-danger">Not saved: correct the highlighted fields.</span>
+			{/if}
+		</p>
+	</div>
+	<p class="text-sm text-muted">
+		Changes apply to new sessions. Past sessions keep the configuration they were recorded with.
 	</p>
-</StatusNotice>
+</form>
+
+<div class="mt-10 max-w-xl">
+	<StatusNotice heading="Data export and backup" plannedIn="M08, M12">
+		<p>
+			CSV and JSON export are planned for M08, and a documented backup and restore procedure for
+			M12. Your data is stored in the SQLite file configured by <code>DATABASE_PATH</code>.
+		</p>
+	</StatusNotice>
+</div>

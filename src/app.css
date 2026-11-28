@@ -7,7 +7,7 @@
  * `@theme inline` (e.g. `bg-surface`, `text-muted`, `border-control`).
  *
  * Theme selection: the system preference applies by default. Setting `data-theme="light"` or
- * `data-theme="dark"` on <html> forces a theme (the user setting is planned for AG-023).
+ * `data-theme="dark"` on <html> forces a theme (the saved setting, rendered by the server hook; `system` follows the preference).
  *
  * Contrast (WCAG 2.x, computed for both themes): text and muted text >= 6:1 on all surfaces,
  * accent and danger text >= 5:1, accent foreground on accent >= 5.8:1, control borders >= 3:1.

@@ -275,11 +275,13 @@ describe('finishing', () => {
 		const session = start(userId);
 		answer(userId, session.id, nextQuestion(userId, session.id));
 		nextQuestion(userId, session.id);
-		const finished = service.finishSession(userId, session.id, { activeDurationMs: 60_000 });
+		const finished = service.finishSession(userId, session.id, {
+			activity: { segmentId: uuid(50), activeMs: 1500 }
+		});
 		expect(finished).toMatchObject({
 			status: 'incomplete',
 			answeredCount: 1,
-			activeDurationMs: 60_000
+			activeDurationMs: 1500
 		});
 		expect(countRows(handle, 'attempts')).toBe(1);
 	});
@@ -302,7 +304,9 @@ describe('finishing', () => {
 		const session = start(userId);
 		const question = nextQuestion(userId, session.id);
 		const first = service.finishSession(userId, session.id);
-		const second = service.finishSession(userId, session.id, { activeDurationMs: 5 });
+		const second = service.finishSession(userId, session.id, {
+			activity: { segmentId: uuid(50), activeMs: 5 }
+		});
 		expect(second).toEqual(first);
 		expectServiceError(() => service.nextQuestion(userId, session.id), 'conflict', 409);
 		expectServiceError(() => answer(userId, session.id, question), 'conflict', 409);

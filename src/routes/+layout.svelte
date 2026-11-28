@@ -5,7 +5,12 @@
 	import { page } from '$app/state';
 	import type { LayoutProps } from './$types';
 
-	let { children }: LayoutProps = $props();
+	let { children, data }: LayoutProps = $props();
+
+	// Keep <html data-theme> in sync after the settings change without a full reload.
+	$effect(() => {
+		document.documentElement.dataset.theme = data.settings.theme;
+	});
 </script>
 
 <svelte:head>

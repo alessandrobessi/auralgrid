@@ -3,6 +3,8 @@
  */
 
 import type {
+	ActivityCheckpoint,
+	ActivityResponse,
 	AnswerResponse,
 	AnswerSubmission,
 	ApiErrorBody,
@@ -20,7 +22,9 @@ export class ApiError extends Error {
 		readonly status: number,
 		readonly code: string,
 		message: string,
-		readonly details?: unknown
+		readonly details?: unknown,
+		/** Server log reference of an unexpected error. */
+		readonly reference?: string
 	) {
 		super(message);
 	}
@@ -32,16 +36,28 @@ export interface TrainingApi {
 	next(sessionId: string): Promise<NextQuestionResponse>;
 	answer(sessionId: string, submission: AnswerSubmission): Promise<AnswerResponse>;
 	finish(sessionId: string, request?: FinishSessionRequest): Promise<SessionDto>;
+	/** Reports active time. `keepalive` lets the request finish while the page unloads. */
+	activity(
+		sessionId: string,
+		checkpoint: ActivityCheckpoint,
+		options?: { keepalive?: boolean }
+	): Promise<ActivityResponse>;
 }
 
 export function createTrainingApi(fetchFn: typeof fetch = fetch, base = '/api/v1'): TrainingApi {
-	async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
+	async function call<T>(
+		method: 'GET' | 'POST',
+		path: string,
+		body?: unknown,
+		keepalive = false
+	): Promise<T> {
 		let response: Response;
 		try {
 			response = await fetchFn(`${base}${path}`, {
 				method,
 				headers: body === undefined ? undefined : { 'content-type': 'application/json' },
-				body: body === undefined ? undefined : JSON.stringify(body)
+				body: body === undefined ? undefined : JSON.stringify(body),
+				...(keepalive ? { keepalive: true } : {})
 			});
 		} catch (cause) {
 			throw new ApiError(0, 'network', 'The server could not be reached', cause);
@@ -53,7 +69,8 @@ export function createTrainingApi(fetchFn: typeof fetch = fetch, base = '/api/v1
 				response.status,
 				error?.code ?? 'internal',
 				error?.message ?? `Request failed with status ${response.status}`,
-				error?.details
+				error?.details,
+				error?.reference
 			);
 		}
 		return payload as T;
@@ -66,6 +83,13 @@ export function createTrainingApi(fetchFn: typeof fetch = fetch, base = '/api/v1
 		answer: (id, submission) =>
 			call('POST', `/sessions/${encodeURIComponent(id)}/answers`, submission),
 		finish: (id, request = {}) =>
-			call('POST', `/sessions/${encodeURIComponent(id)}/finish`, request)
+			call('POST', `/sessions/${encodeURIComponent(id)}/finish`, request),
+		activity: (id, checkpoint, options = {}) =>
+			call(
+				'POST',
+				`/sessions/${encodeURIComponent(id)}/activity`,
+				checkpoint,
+				options.keepalive ?? false
+			)
 	};
 }

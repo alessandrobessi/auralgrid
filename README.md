@@ -7,10 +7,11 @@ intervals, scales, and chords; records every answer in a local database; and tur
 into activity grids, statistics, and practice recommendations. No subscription, external API, or
 AI service is needed.
 
-> **Status: early development (milestones M01–M04 implemented).** You can practise interval,
+> **Status: early development (milestones M01–M05 implemented).** You can practise interval,
 > scale, and chord recognition with presets or custom settings; every answer is saved to SQLite
-> and each session ends with a summary. The dashboard (activity grids), history, statistics, and
-> settings are not built yet. See [`docs/PROGRESS.md`](docs/PROGRESS.md) for the current state and
+> and each session ends with a summary. History lists every session with filters, details, and
+> replay of past questions; Settings stores theme, timezone, default session length, and volume.
+> The dashboard (activity grids) and statistics are not built yet. See [`docs/PROGRESS.md`](docs/PROGRESS.md) for the current state and
 > [`docs/ROADMAP.md`](docs/ROADMAP.md) for the full specification and plan.
 
 ## Stack
@@ -106,11 +107,19 @@ Git. Do not copy only the `.sqlite` file of a running server as a backup; docume
 restore arrive in M12 (AG-051). `npm start`, `npm run dev`, and `npm run db:migrate` read `.env`
 if present.
 
+## Logs
+
+The server writes one line per event to stdout/stderr, prefixed with `[auralgrid]`. An unexpected
+error is logged with its stack and a short **reference** (8 hex characters); the browser only
+shows the reference, so a problem seen in the UI can be matched to the log entry.
+
 ## Security scope
 
 AuralGrid v1 is a **single-user application for a local machine or trusted private network**. It
 has no authentication. **Do not expose it to the public internet.** See
-[ADR 0001](docs/adr/0001-single-user-private-deployment.md).
+[ADR 0001](docs/adr/0001-single-user-private-deployment.md). Every mutating request (API calls and
+form submissions) must come from the same host as the server; see
+[ADR 0009](docs/adr/0009-persistence-hardening-time-and-settings.md).
 
 ## Project structure
 

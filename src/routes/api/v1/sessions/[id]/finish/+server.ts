@@ -4,8 +4,8 @@ import { handleApi, readJson } from '#lib/server/http/responses.js';
 import type { RequestHandler } from './$types';
 
 /** Ends the session and returns its final state. Idempotent. */
-export const POST: RequestHandler = ({ params, locals, request }) =>
-	handleApi(async () => {
-		const body = await readJson(request, finishSessionRequestSchema);
-		return Response.json(app().training.finishSession(locals.userId, params.id, body));
+export const POST: RequestHandler = (event) =>
+	handleApi(event, async () => {
+		const body = await readJson(event.request, finishSessionRequestSchema);
+		return Response.json(app().training.finishSession(event.locals.userId, event.params.id, body));
 	});

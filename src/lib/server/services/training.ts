@@ -11,6 +11,8 @@ import { randomInt as cryptoRandomInt, randomUUID } from 'node:crypto';
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import { parseExerciseConfig } from '#lib/contracts/exercise-config.js';
 import type {
+	ActivityCheckpoint,
+	ActivityResponse,
 	AnswerResponse,
 	AnswerResult,
 	AnswerSubmission,
@@ -30,12 +32,18 @@ import type { AnswerOption, ExerciseConfig } from '#lib/core/exercises/types.js'
 import type { AudioPattern } from '#lib/core/music/patterns.js';
 import { seededRng, type Rng } from '#lib/core/random.js';
 import type { AppDatabase } from '../db/connection.js';
-import { attempts, exerciseDefinitions, questions, sessions } from '../db/schema.js';
+import {
+	attempts,
+	exerciseDefinitions,
+	questions,
+	sessionActivity,
+	sessions
+} from '../db/schema.js';
 import { conflict, invalid, notFound, ServiceError } from './errors.js';
+import { configOf, toSessionDto as mapSession, type SessionRow } from './session-mapping.js';
 
 type Tx = Parameters<Parameters<AppDatabase['transaction']>[0]>[0];
 type Db = AppDatabase | Tx;
-type SessionRow = typeof sessions.$inferSelect;
 type QuestionRow = typeof questions.$inferSelect;
 type AttemptRow = typeof attempts.$inferSelect;
 
@@ -98,27 +106,7 @@ export function createTrainingService(deps: TrainingDependencies) {
 	}
 
 	function toSessionDto(tx: Db, row: SessionRow): SessionDto {
-		const config = configOf(row);
-		const { answered, correct } = counts(tx, row.id);
-		return {
-			id: row.id,
-			exerciseId: row.exerciseId,
-			exerciseName: exerciseName(tx, row.exerciseId),
-			category: config.category,
-			mode: row.mode as SessionDto['mode'],
-			status: row.status as SessionStatus,
-			config,
-			startedAt: row.startedAt,
-			endedAt: row.endedAt,
-			questionCount: config.questionCount,
-			answeredCount: answered,
-			correctCount: correct,
-			activeDurationMs: row.activeDurationMs
-		};
-	}
-
-	function configOf(row: SessionRow): ExerciseConfig {
-		return JSON.parse(row.configJson) as ExerciseConfig;
+		return mapSession(row, exerciseName(tx, row.exerciseId), counts(tx, row.id));
 	}
 
 	function toPublicQuestion(row: QuestionRow, config: ExerciseConfig): PublicQuestion {
@@ -164,6 +152,33 @@ export function createTrainingService(deps: TrainingDependencies) {
 			.orderBy(desc(questions.sequence))
 			.limit(1)
 			.get();
+	}
+
+	/**
+	 * Stores a checkpoint (keeping the maximum per visit) and refreshes the cached session total.
+	 * A visit cannot have been active for longer than the session has existed.
+	 */
+	function applyCheckpoint(tx: Db, session: SessionRow, checkpoint: ActivityCheckpoint): number {
+		const at = now();
+		const activeMs = Math.min(checkpoint.activeMs, Math.max(0, at - session.startedAt));
+		tx.insert(sessionActivity)
+			.values({ sessionId: session.id, segmentId: checkpoint.segmentId, activeMs, updatedAt: at })
+			.onConflictDoUpdate({
+				target: [sessionActivity.sessionId, sessionActivity.segmentId],
+				set: {
+					activeMs: sql`max(${sessionActivity.activeMs}, excluded.active_ms)`,
+					updatedAt: at
+				}
+			})
+			.run();
+		const total =
+			tx
+				.select({ total: sql<number>`sum(${sessionActivity.activeMs})` })
+				.from(sessionActivity)
+				.where(eq(sessionActivity.sessionId, session.id))
+				.get()?.total ?? 0;
+		tx.update(sessions).set({ activeDurationMs: total }).where(eq(sessions.id, session.id)).run();
+		return total;
 	}
 
 	// -------------------------------------------------------------------------------------------
@@ -325,6 +340,9 @@ export function createTrainingService(deps: TrainingDependencies) {
 			}
 
 			if (session.status !== 'active') throw conflict('This session has ended');
+			if (submission.activity) {
+				session.activeDurationMs = applyCheckpoint(tx, session, submission.activity);
+			}
 			const options = JSON.parse(question.optionsJson) as AnswerOption[];
 			if (!options.some((option) => option.id === submission.selectedAnswer)) {
 				throw invalid('The selected answer is not one of the options for this question');
@@ -365,6 +383,9 @@ export function createTrainingService(deps: TrainingDependencies) {
 		return db.transaction((tx) => {
 			const session = loadSession(tx, userId, sessionId);
 			if (session.status !== 'active') return toSessionDto(tx, session);
+			if (request.activity) {
+				session.activeDurationMs = applyCheckpoint(tx, session, request.activity);
+			}
 
 			const config = configOf(session);
 			const { answered } = counts(tx, sessionId);
@@ -374,21 +395,28 @@ export function createTrainingService(deps: TrainingDependencies) {
 					: config.questionCount === null || answered >= config.questionCount
 						? 'completed'
 						: 'incomplete';
-			const updated: SessionRow = {
-				...session,
-				status,
-				endedAt: now(),
-				activeDurationMs: request.activeDurationMs ?? session.activeDurationMs
-			};
+			const updated: SessionRow = { ...session, status, endedAt: now() };
 			tx.update(sessions)
-				.set({
-					status: updated.status,
-					endedAt: updated.endedAt,
-					activeDurationMs: updated.activeDurationMs
-				})
+				.set({ status: updated.status, endedAt: updated.endedAt })
 				.where(eq(sessions.id, sessionId))
 				.run();
 			return toSessionDto(tx, updated);
+		}, IMMEDIATE);
+	}
+
+	/**
+	 * Records an active-time checkpoint for an active session (idempotent per visit). Checkpoints
+	 * for ended sessions are refused with a conflict: the final one is sent with `finish`.
+	 */
+	function recordActivity(
+		userId: string,
+		sessionId: string,
+		checkpoint: ActivityCheckpoint
+	): ActivityResponse {
+		return db.transaction((tx) => {
+			const session = loadSession(tx, userId, sessionId);
+			if (session.status !== 'active') throw conflict('This session has ended');
+			return { activeDurationMs: applyCheckpoint(tx, session, checkpoint) };
 		}, IMMEDIATE);
 	}
 
@@ -403,7 +431,9 @@ export function createTrainingService(deps: TrainingDependencies) {
 				.orderBy(asc(questions.sequence))
 				.all();
 
+			const definition = getExercise(session.exerciseId);
 			const answered: AttemptSummary[] = rows.map(({ questions: q, attempts: a }) => ({
+				questionId: q.id,
 				sequence: q.sequence,
 				target: q.targetId,
 				targetLabel: labelOf(q, q.targetId),
@@ -413,10 +443,18 @@ export function createTrainingService(deps: TrainingDependencies) {
 				responseTimeMs: a.responseTimeMs,
 				replayCount: a.replayCount,
 				actualPlayback: q.actualPlayback,
-				rootMidi: q.rootMidi
+				rootMidi: q.rootMidi,
+				answeredAt: a.answeredAt,
+				audio: JSON.parse(q.audioJson) as AudioPattern,
+				explanation: definition?.explain(q.targetId) ?? ''
 			}));
+			const issued =
+				tx
+					.select({ n: sql<number>`count(*)` })
+					.from(questions)
+					.where(eq(questions.sessionId, sessionId))
+					.get()?.n ?? 0;
 
-			const definition = getExercise(session.exerciseId);
 			const labels = new Map(definition?.structures.map((s) => [s.id, s.label]) ?? []);
 			for (const a of answered) labels.set(a.target, a.targetLabel);
 			const perTarget = session.config.answerPool.map((id) => {
@@ -436,7 +474,8 @@ export function createTrainingService(deps: TrainingDependencies) {
 				perTarget,
 				attempts: answered,
 				medianResponseTimeMs: median(times),
-				responseTimeSamples: times.filter((t) => t !== null).length
+				responseTimeSamples: times.filter((t) => t !== null).length,
+				unansweredCount: issued - answered.length
 			};
 		});
 	}
@@ -461,6 +500,7 @@ export function createTrainingService(deps: TrainingDependencies) {
 		nextQuestion,
 		submitAnswer,
 		finishSession,
+		recordActivity,
 		getSessionSummary,
 		listActiveSessions
 	};

@@ -19,8 +19,13 @@
 		type IntervalPlayback,
 		type ScaleDirection
 	} from '#lib/core/music/patterns.js';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
 
 	const player = new PreviewPlayer(loadBrowserAudioEngine);
+	// svelte-ignore state_referenced_locally
+	player.setVolume(data.settings.volume);
 
 	const roots = Array.from(
 		{ length: DEFAULT_ROOT_MAX_MIDI - DEFAULT_ROOT_MIN_MIDI + 1 },

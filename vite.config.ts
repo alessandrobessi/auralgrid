@@ -12,7 +12,10 @@ export default defineConfig({
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
-			adapter: adapter()
+			adapter: adapter(),
+			// The same-origin check in hooks.server.ts covers form actions and API requests without
+			// comparing the scheme (adapter-node assumes https unless ORIGIN is set). ADR 0009.
+			csrf: { trustedOrigins: ['*'] }
 		})
 	],
 	test: {

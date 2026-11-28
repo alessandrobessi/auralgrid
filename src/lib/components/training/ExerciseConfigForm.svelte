@@ -6,6 +6,7 @@
 	import {
 		QUESTION_COUNT_CHOICES,
 		type ExerciseConfig,
+		type QuestionCount,
 		type ExerciseDefinition
 	} from '#lib/core/exercises/types.js';
 	import {
@@ -19,9 +20,11 @@
 	interface Props {
 		definition: ExerciseDefinition;
 		initialPresetId?: string | null;
+		/** The user's preferred session length (Settings). */
+		defaultQuestionCount?: QuestionCount;
 	}
 
-	let { definition, initialPresetId = null }: Props = $props();
+	let { definition, initialPresetId = null, defaultQuestionCount = 20 }: Props = $props();
 
 	const presets = $derived(presetsFor(definition.id));
 	/** Selectable root notes: C1 (24) to C7 (96), within the instrument's playable range. */
@@ -30,7 +33,7 @@
 	function initialConfig(): ExerciseConfig {
 		const list = presetsFor(definition.id);
 		const preset = list.find((p) => p.id === initialPresetId) ?? list[0];
-		if (preset) return configFromPreset(preset);
+		if (preset) return configFromPreset(preset, defaultQuestionCount);
 		return {
 			exerciseId: definition.id,
 			category: definition.category,
@@ -41,7 +44,7 @@
 			rootMode: 'random',
 			instrument: 'synth',
 			tempoBpm: 100,
-			questionCount: 20,
+			questionCount: defaultQuestionCount,
 			mode: 'practice'
 		} as ExerciseConfig;
 	}

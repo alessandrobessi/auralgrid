@@ -12,9 +12,13 @@
 </svelte:head>
 
 {#if data.summary}
-	<SessionSummary summary={data.summary} />
+	<SessionSummary summary={data.summary} settings={data.settings} />
 {:else}
 	{#key data.state.session.id}
-		<TrainingView initial={data.state} oncomplete={() => invalidateAll()} />
+		<TrainingView
+			initial={data.state}
+			initialVolume={data.settings.volume}
+			oncomplete={() => invalidateAll()}
+		/>
 	{/key}
 {/if}
