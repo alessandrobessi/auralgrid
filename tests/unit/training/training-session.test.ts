@@ -30,6 +30,7 @@ function sessionDto(overrides: Partial<SessionDto> = {}): SessionDto {
 		answeredCount: 0,
 		correctCount: 0,
 		activeDurationMs: null,
+		assessmentProtocolId: null,
 		...overrides
 	};
 }
@@ -101,6 +102,7 @@ function fakeApi(overrides: Partial<TrainingApi> = {}) {
 	let answered = 0;
 	const api: TrainingApi = {
 		createSession: vi.fn(),
+		createAssessment: vi.fn(),
 		getSession: vi.fn(),
 		next: vi.fn(() =>
 			Promise.resolve({
@@ -293,7 +295,7 @@ describe('TrainingSession', () => {
 			getSession: vi.fn(() =>
 				Promise.resolve({
 					session: sessionDto({ answeredCount: 1 }),
-					current: { question: q, result: resultFor(q, 'M3') }
+					current: { question: q, result: resultFor(q, 'M3'), receipt: null }
 				})
 			)
 		});
@@ -312,12 +314,15 @@ describe('TrainingSession', () => {
 		const answered = setup();
 		await answered.training.start({
 			session: sessionDto({ answeredCount: 1 }),
-			current: { question: q, result: resultFor(q, 'm3') }
+			current: { question: q, result: resultFor(q, 'm3'), receipt: null }
 		});
 		expect(answered.training.phase).toBe('feedback');
 
 		const { training, audio, api } = setup();
-		await training.start({ session: sessionDto(), current: { question: q, result: null } });
+		await training.start({
+			session: sessionDto(),
+			current: { question: q, result: null, receipt: null }
+		});
 		expect(training.phase).toBe('ready');
 		void training.play();
 		await audio.finishPlayback();
@@ -389,7 +394,7 @@ describe('TrainingSession', () => {
 		const restored = setup(api);
 		await restored.training.start({
 			session: sessionDto(),
-			current: { question: q, result: null }
+			current: { question: q, result: null, receipt: null }
 		});
 		void restored.training.play();
 		await restored.audio.finishPlayback();
@@ -488,5 +493,113 @@ describe('TrainingSession', () => {
 		void training.play();
 		await audio.finishPlayback();
 		expect(setVolume).toHaveBeenCalledWith(0.25);
+	});
+});
+
+describe('assessment mode (AG-034)', () => {
+	const assessmentDto = (overrides: Partial<SessionDto> = {}) =>
+		sessionDto({
+			mode: 'assessment',
+			assessmentProtocolId: 'interval-foundation-v1',
+			correctCount: null,
+			questionCount: 20,
+			...overrides
+		});
+
+	function assessmentApi() {
+		return fakeApi({
+			next: vi.fn(() =>
+				Promise.resolve({
+					status: 'question' as const,
+					question: question(1),
+					session: assessmentDto()
+				})
+			),
+			answer: vi.fn((_id: string, submission: AnswerSubmission) =>
+				Promise.resolve({
+					receipt: {
+						attemptId: 'a1',
+						questionId: submission.questionId,
+						selectedAnswer: submission.selectedAnswer
+					},
+					session: assessmentDto({ answeredCount: 1 })
+				})
+			)
+		});
+	}
+
+	function setupWith(api: TrainingApi, played = new Set<string>()) {
+		const audio = manualEngine();
+		const training = new TrainingSession({
+			api,
+			loadEngine: () => Promise.resolve(audio.engine),
+			now: () => 0,
+			createId: () => SEGMENT,
+			playedQuestions: { has: (id) => played.has(id), add: (id) => void played.add(id) }
+		});
+		return { training, audio, played };
+	}
+
+	it('allows exactly one completed play and no replay, even after answering', async () => {
+		const { training, audio, played } = setupWith(assessmentApi());
+		await training.start({ session: assessmentDto(), current: null });
+		expect(training.isAssessment).toBe(true);
+		expect(training.canPlay).toBe(true);
+		void training.play();
+		await audio.finishPlayback();
+		expect(training.phase).toBe('awaiting-answer');
+		expect(training.canPlay).toBe(false);
+		expect(played.has('q1')).toBe(true);
+		await training.play();
+		expect(training.replayCount).toBe(0);
+
+		await training.answer('M3');
+		expect(training.phase).toBe('feedback');
+		expect(training.result).toBeNull();
+		expect(training.receipt?.selectedAnswer).toBe('M3');
+		expect(training.canPlay).toBe(false);
+		expect(training.canAdvance).toBe(true);
+	});
+
+	it('lets an interrupted first play be repeated, because it never completed', async () => {
+		const { training, audio, played } = setupWith(assessmentApi());
+		await training.start({ session: assessmentDto(), current: null });
+		void training.play();
+		await audio.failPlayback(new PlaybackCancelledError());
+		expect(training.phase).toBe('ready');
+		expect(training.canPlay).toBe(true);
+		expect(played.size).toBe(0);
+	});
+
+	it('does not grant a second listen after a reload, and restores receipts', async () => {
+		const q = question(1);
+		const reloaded = setupWith(assessmentApi(), new Set(['q1']));
+		await reloaded.training.start({
+			session: assessmentDto(),
+			current: { question: q, result: null, receipt: null }
+		});
+		expect(reloaded.training.phase).toBe('awaiting-answer');
+		expect(reloaded.training.canPlay).toBe(false);
+
+		const answered = setupWith(assessmentApi());
+		await answered.training.start({
+			session: assessmentDto({ answeredCount: 1 }),
+			current: {
+				question: q,
+				result: null,
+				receipt: { attemptId: 'a1', questionId: 'q1', selectedAnswer: 'm3' }
+			}
+		});
+		expect(answered.training.phase).toBe('feedback');
+		expect(answered.training.selected).toBe('m3');
+	});
+
+	it('leaves practice sessions unchanged: replays stay available', async () => {
+		const { training, audio } = setup();
+		await training.start({ session: sessionDto(), current: null });
+		void training.play();
+		await audio.finishPlayback();
+		expect(training.isAssessment).toBe(false);
+		expect(training.canPlay).toBe(true);
 	});
 });

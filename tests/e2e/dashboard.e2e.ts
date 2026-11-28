@@ -11,7 +11,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { answerCurrent, startSession, trackErrors, useSilentAudio } from './helpers.js';
+import { answerCurrent, answers, startSession, trackErrors, useSilentAudio } from './helpers.js';
 
 const PORT = 4183;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -356,4 +356,96 @@ test('offers Resume for an active session and fits a phone screen', async ({ pag
 	await resume.getByRole('link', { name: 'Resume' }).click();
 	await expect(page).toHaveURL(`/sessions/${id}`);
 	await expect(page.getByTestId('progress')).toHaveText(/Question 1 \/ 10/);
+});
+
+test('a weekly assessment hides feedback and score until it ends (M08, E2E-10)', async ({
+	page
+}) => {
+	test.setTimeout(120_000);
+	const errors = trackErrors(page);
+	await useSilentAudio(page);
+	await page.goto('/train');
+	await page.waitForLoadState('networkidle');
+	await page.getByRole('button', { name: 'Start Interval foundation' }).click();
+	await expect(page).toHaveURL(/\/sessions\/[0-9a-f-]{36}$/);
+	const id = page.url().split('/').at(-1)!;
+	await expect(page.getByTestId('assessment-rules')).toBeVisible();
+	const play = page.getByRole('button', { name: /Play/ });
+
+	for (let i = 1; i <= 20; i++) {
+		await expect(page.getByTestId('progress')).toHaveText(`Question ${i} / 20`);
+		await page.getByRole('button', { name: /Play/ }).click();
+		await expect(answers(page).first()).toBeEnabled();
+		// One play only: the button stays disabled, also after a reload.
+		await expect(page.getByRole('button', { name: 'Played' })).toBeDisabled();
+		if (i === 2) {
+			await page.reload();
+			await expect(answers(page).first()).toBeEnabled();
+			await expect(page.getByRole('button', { name: 'Played' })).toBeDisabled();
+		}
+		await answers(page)
+			.nth(i % 2)
+			.click();
+		await expect(page.getByTestId('feedback')).toContainText('Answer saved');
+		await expect(page.getByTestId('feedback')).not.toContainText(/Correct|Incorrect/);
+		await expect(answers(page).filter({ hasText: /Correct answer|Your answer/ })).toHaveCount(0);
+		await expect(page.getByTestId('score')).toHaveText(`Answered: ${i}`);
+		await page.getByRole('button', { name: i === 20 ? 'See results' : 'Next question' }).click();
+	}
+	await expect(play).toHaveCount(0);
+
+	await expect(page.getByRole('heading', { name: 'Assessment results' })).toBeVisible();
+	await expect(page.getByTestId('session-status')).toHaveText('Completed');
+	await expect(page.getByTestId('assessment-protocol')).toContainText('interval-foundation-v1');
+	await expect(page.getByTestId('assessment-protocol')).toContainText('20%');
+	const score = await page.getByTestId('summary-score').innerText();
+	const correct = Number(score.split(' / ')[0]);
+	expect(score).toBe(`${correct} / 20`);
+
+	// The weekly result appears on the dashboard and in the separate assessment trend.
+	await page.goto('/');
+	const card = page
+		.getByTestId('weekly-assessments')
+		.locator('[data-protocol="interval-foundation-v1"]');
+	await expect(card.getByTestId('assessment-week')).toContainText(
+		`This week: ${Math.round((correct / 20) * 100)}%`
+	);
+	await page.goto('/statistics');
+	await expect(page.getByTestId('chart-interval-foundation-v1')).toBeVisible();
+	await page.goto(`/sessions/${id}`);
+	await expect(page.getByRole('link', { name: 'Assessments' })).toBeVisible();
+	expect(errors).toEqual([]);
+});
+
+test('exports match the recorded data and download from Settings (M08, E2E-12)', async ({
+	page
+}) => {
+	// 30 answers (three sessions) + 1 (the session left in progress) + 20 (the assessment).
+	const csv = await page.request.get('/api/v1/export?format=csv');
+	expect(csv.status()).toBe(200);
+	expect(csv.headers()['content-type']).toBe('text/csv; charset=utf-8');
+	expect(csv.headers()['content-disposition']).toMatch(/attachment; filename="auralgrid-attempts-/);
+	const text = await csv.text();
+	expect(text.charCodeAt(0)).toBe(0xfeff);
+	const lines = text.slice(1).trimEnd().split('\r\n');
+	expect(lines[0].split(',')[0]).toBe('attempt_id');
+	expect(lines).toHaveLength(1 + 51);
+
+	const json = await page.request.get('/api/v1/export?format=json');
+	const document = (await json.json()) as {
+		schemaVersion: number;
+		sessions: { mode: string; questions: { attempt: unknown }[] }[];
+	};
+	expect(document.schemaVersion).toBe(1);
+	expect(document.sessions).toHaveLength(5);
+	expect(document.sessions.filter((s) => s.mode === 'assessment')).toHaveLength(1);
+	expect(document.sessions.flatMap((s) => s.questions.filter((q) => q.attempt))).toHaveLength(51);
+	expect((await page.request.get('/api/v1/export?format=xml')).status()).toBe(400);
+
+	await page.goto('/settings');
+	const download = page.waitForEvent('download');
+	await page.getByRole('link', { name: 'Answers (CSV)' }).click();
+	expect((await download).suggestedFilename()).toMatch(
+		/^auralgrid-attempts-\d{4}-\d{2}-\d{2}\.csv$/
+	);
 });

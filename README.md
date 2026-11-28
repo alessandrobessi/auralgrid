@@ -1,19 +1,55 @@
-# AuralGrid
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg">
+    <img src="docs/images/logo-light.svg" alt="AuralGrid" width="420">
+  </picture>
+</p>
 
-**Train your ear. Measure your progress.**
+<p align="center">
+  <a href="https://github.com/alessandrobessi/auralgrid/actions/workflows/ci.yml"><img src="https://github.com/alessandrobessi/auralgrid/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+  <img src="https://img.shields.io/badge/node-24_LTS-1f8a57" alt="Node 24">
+  <img src="https://img.shields.io/badge/SvelteKit-3_%2B_Svelte_5-1f6f8b" alt="SvelteKit 3 and Svelte 5">
+  <img src="https://img.shields.io/badge/data-local_SQLite-4f5d55" alt="Local SQLite">
+</p>
 
 AuralGrid is a self-hosted ear-training laboratory. It generates listening exercises for
 intervals, scales, and chords; records every answer in a local database; and turns that history
-into activity grids, statistics, and practice recommendations. No subscription, external API, or
-AI service is needed.
+into activity grids, statistics, and comparable weekly assessments. No subscription, external
+API, or AI service is needed, and your training data never leaves your server.
 
-> **Status: milestones M01–M07 implemented.** You can practise interval, scale,
-> and chord recognition with presets or custom settings. Every answer is saved to SQLite. The
-> Overview dashboard shows activity grids (overall and per category), accuracy, active days,
-> streaks, practice time, recent sessions, and Resume. History lists every session with details
-> and replay; Settings stores theme, timezone, default session length, and volume. Statistics
-> shows filtered trends, per-category and per-structure accuracy, response times, replays, and a
-> confusion matrix. Assessments, export (M08), and adaptive training (M09) are not built yet. See [`docs/PROGRESS.md`](docs/PROGRESS.md) for the
+<p align="center">
+  <img src="docs/images/screenshot-dashboard-light.png" alt="The Overview dashboard: today's summary, key numbers, and activity grids for all exercises and for intervals, scales, and chords" width="860">
+</p>
+
+## Features
+
+- **Three exercises:** interval, scale, and chord recognition with presets or custom answer
+  pools, playback modes, register, tempo, and session length. Audio is synthesized in the
+  browser; every question can be replayed exactly as it was asked.
+- **Every answer counts:** answers are saved immediately, sessions resume after a reload or a
+  restart, and refreshing or double-clicking never creates a duplicate answer.
+- **Activity grids:** a GitHub-style grid for all exercises and one per category, in your own
+  timezone, with streaks, active days, and practice time.
+- **Statistics:** trends with gaps (never fake zeros), per-structure accuracy with uncertainty
+  ranges, response times, replays, and a confusion matrix that knows which answers were offered.
+- **Weekly assessments:** fixed, versioned tests (one play per question, results only at the
+  end) give a comparable measure of progress, separate from practice.
+- **Your data stays yours:** history with replay of past questions, CSV and versioned JSON
+  export, light and dark themes, keyboard shortcuts, and a phone-friendly layout.
+
+| Training                                                                                                                                                                          | Statistics                                                                                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| <img src="docs/images/screenshot-training.png" alt="A chord question after answering: the chosen answer and the correct answer are highlighted, with an explanation" width="420"> | <img src="docs/images/screenshot-statistics.png" alt="Statistics with filters, summary numbers, and trend charts" width="420"> |
+
+| Confusion matrix (dark theme)                                                                                                                                         | Phone                                                                                                      |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| <img src="docs/images/screenshot-confusion.png" alt="Confusion matrix of chord answers in the dark theme: minor and dominant seventh are often confused" width="420"> | <img src="docs/images/screenshot-mobile.png" alt="The dashboard on a phone in the dark theme" width="220"> |
+
+Screenshots show synthetic demo data generated by `npm run screenshots`.
+
+> **Status: milestones M01–M08 implemented.** Practice, history, settings, the dashboard,
+> statistics, weekly assessments, and data export work today. Adaptive training (M09), mastery
+> (M10), and the v1.0 release work follow. See [`docs/PROGRESS.md`](docs/PROGRESS.md) for the
 > current state and [`docs/ROADMAP.md`](docs/ROADMAP.md) for the full specification and plan.
 
 ## Stack
@@ -93,6 +129,7 @@ itself would default to `0.0.0.0`). Containerised deployment is planned for M12.
 | `npm run db:migrate`       | Apply pending migrations to `DATABASE_PATH` (also done at startup)     |
 | `npm run db:generate`      | Generate a SQL migration after changing the schema (review it)         |
 | `npm run verify`           | All non-browser checks: types, lint, format, unit + integration, build |
+| `npm run screenshots`      | Rebuild and regenerate the README screenshots from synthetic demo data |
 
 ## Testing
 
@@ -122,6 +159,11 @@ and `-shm` files next to it. The `data/` directory, SQLite/WAL files, and backup
 Git. Do not copy only the `.sqlite` file of a running server as a backup; documented backup and
 restore arrive in M12 (AG-051). `npm start`, `npm run dev`, and `npm run db:migrate` read `.env`
 if present.
+
+**Export** (Settings → Export your data, or `GET /api/v1/export?format=csv|json`): the CSV has one
+row per answer; the JSON file is a versioned document with every session, question, answer,
+setting, and assessment protocol. Exports are read-only. Assessments still in progress are left
+out until they end.
 
 ## Logs
 

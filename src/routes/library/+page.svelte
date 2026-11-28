@@ -72,7 +72,7 @@
 
 <section
 	aria-label="Playback controls"
-	class="sticky top-0 z-10 mt-6 flex flex-wrap items-end gap-4 rounded-lg border border-border bg-surface p-4"
+	class="card sticky top-0 z-10 mt-6 flex flex-wrap items-end gap-4 p-4 sm:top-18"
 >
 	<label class="flex flex-col gap-1 text-sm">
 		Root note
@@ -132,7 +132,7 @@
 
 <section aria-labelledby="intervals-heading" class="mt-8">
 	<h2 id="intervals-heading" class="text-xl font-semibold">Intervals</h2>
-	<ul class="mt-3 divide-y divide-border rounded-lg border border-border bg-surface">
+	<ul class="card mt-3 divide-y divide-border">
 		{#each INTERVALS as interval (interval.id)}
 			<li class="flex flex-wrap items-center justify-between gap-3 p-3" data-testid="interval">
 				<div class="min-w-0">
@@ -172,7 +172,7 @@
 		Scales are played over one octave, including the upper tonic. Scales with fewer notes are also
 		recognisable by their note count.
 	</p>
-	<ul class="mt-3 divide-y divide-border rounded-lg border border-border bg-surface">
+	<ul class="card mt-3 divide-y divide-border">
 		{#each SCALES as scale (scale.id)}
 			<li class="flex flex-wrap items-center justify-between gap-3 p-3" data-testid="scale">
 				<div class="min-w-0">
@@ -205,7 +205,7 @@
 <section aria-labelledby="chords-heading" class="mt-8">
 	<h2 id="chords-heading" class="text-xl font-semibold">Chords</h2>
 	<p class="mt-1 text-sm text-muted">Root position, all notes played together.</p>
-	<ul class="mt-3 divide-y divide-border rounded-lg border border-border bg-surface">
+	<ul class="card mt-3 divide-y divide-border">
 		{#each CHORDS as chord (chord.id)}
 			<li class="flex flex-wrap items-center justify-between gap-3 p-3" data-testid="chord">
 				<div class="min-w-0">

@@ -3,7 +3,10 @@
 	import type { SessionState } from '#lib/contracts/api.js';
 	import { loadBrowserAudioEngine } from '#lib/audio/browser.js';
 	import { createTrainingApi } from '#lib/training/api.js';
-	import { TrainingSession } from '#lib/training/training-session.svelte.js';
+	import {
+		TrainingSession,
+		browserPlayedQuestions
+	} from '#lib/training/training-session.svelte.js';
 
 	interface Props {
 		initial: SessionState;
@@ -26,6 +29,7 @@
 		loadEngine: loadBrowserAudioEngine,
 		// svelte-ignore state_referenced_locally
 		volume: initialVolume,
+		playedQuestions: browserPlayedQuestions,
 		visibility: {
 			isVisible: () => document.visibilityState === 'visible',
 			subscribe(listener) {
@@ -40,7 +44,11 @@
 	const question = $derived(training.question);
 	const result = $derived(training.result);
 	const total = $derived(session?.questionCount ?? null);
-	const incorrect = $derived(session ? session.answeredCount - session.correctCount : 0);
+	const receipt = $derived(training.receipt);
+	const assessment = $derived(training.isAssessment);
+	const incorrect = $derived(
+		session && session.correctCount !== null ? session.answeredCount - session.correctCount : 0
+	);
 
 	onMount(() => {
 		void training.start(initial);
@@ -85,6 +93,7 @@
 	}
 
 	function optionState(id: string): 'correct' | 'wrong' | 'selected' | 'idle' {
+		if (receipt) return receipt.selectedAnswer === id ? 'selected' : 'idle';
 		if (result) {
 			if (id === result.correctAnswer) return 'correct';
 			if (id === result.selectedAnswer) return 'wrong';
@@ -100,7 +109,7 @@
 	<section aria-labelledby="training-heading" class="mx-auto max-w-2xl">
 		<div class="flex flex-wrap items-baseline justify-between gap-2">
 			<h1 id="training-heading" class="text-sm font-semibold tracking-wide text-muted uppercase">
-				{session.exerciseName}
+				{assessment ? `Assessment · ${session.exerciseName}` : session.exerciseName}
 			</h1>
 			{#if question}
 				<p class="font-mono text-sm text-muted" data-testid="progress">
@@ -124,7 +133,18 @@
 			</div>
 		{/if}
 
-		<div class="mt-6 rounded-lg border border-border bg-surface p-5">
+		{#if assessment}
+			<p
+				class="mt-4 rounded-md border border-border bg-surface-muted p-3 text-sm"
+				data-testid="assessment-rules"
+			>
+				Assessment rules: each question plays <strong>once</strong>, and your score appears only at
+				the end, so results stay comparable from week to week. Leaving early marks the run as
+				incomplete; it will not count in the assessment trend.
+			</p>
+		{/if}
+
+		<div class="card mt-6 p-5 sm:p-8">
 			{#if training.phase === 'loading' || (training.phase === 'advancing' && !question)}
 				<p class="text-muted">Loading question…</p>
 			{:else if training.phase === 'error'}
@@ -138,7 +158,7 @@
 				<div class="mt-5 flex flex-col items-center gap-2">
 					<button
 						type="button"
-						class="btn btn-primary min-w-40"
+						class="btn btn-primary min-w-44 rounded-full px-6 py-3 text-base"
 						disabled={!training.canPlay}
 						onclick={() => training.play()}
 						aria-keyshortcuts="Space"
@@ -151,13 +171,19 @@
 							Playing…
 						{:else if training.phase === 'ready'}
 							▶ Play
+						{:else if assessment}
+							Played
 						{:else}
 							↻ Play again
 						{/if}
 					</button>
 					<p class="text-sm text-muted">
 						{#if training.phase === 'ready'}
-							Listen first; answers unlock after the first playback.
+							{assessment
+								? 'Listen carefully: it plays once. Answers unlock after it ends.'
+								: 'Listen first; answers unlock after the first playback.'}
+						{:else if assessment}
+							Played once. Choose your answer.
 						{:else}
 							Replays: <span data-testid="replay-count">{training.replayCount}</span>
 						{/if}
@@ -184,9 +210,11 @@
 								type="button"
 								class={[
 									'btn w-full justify-start border text-left',
-									state === 'correct' && 'border-accent bg-accent-soft text-fg',
-									state === 'wrong' && 'border-danger text-fg',
-									state === 'selected' && 'border-accent text-fg',
+									state === 'correct' &&
+										'border-accent bg-[color-mix(in_srgb,var(--ag-accent)_14%,var(--ag-surface))] text-fg disabled:opacity-100',
+									state === 'wrong' &&
+										'border-danger bg-[color-mix(in_srgb,var(--ag-danger)_10%,transparent)] text-fg disabled:opacity-100',
+									state === 'selected' && 'border-accent text-fg disabled:opacity-100',
 									state === 'idle' && 'btn-secondary'
 								]}
 								disabled={!training.canAnswer}
@@ -205,12 +233,15 @@
 				<div class="mt-5 min-h-16" role="status" aria-live="polite" data-testid="feedback">
 					{#if training.phase === 'submitting'}
 						<p class="text-muted">Saving your answer…</p>
+					{:else if receipt}
+						<p class="font-semibold">Answer saved</p>
+						<p class="mt-1 text-sm text-muted">Results are shown when the assessment ends.</p>
 					{:else if result}
 						<p class={['font-semibold', result.isCorrect ? 'text-accent' : 'text-danger']}>
 							{result.isCorrect ? 'Correct' : `Incorrect — the answer was ${result.correctLabel}`}
 						</p>
 						<p class="mt-1 text-sm text-muted">{result.explanation}</p>
-					{:else}
+					{:else if !assessment}
 						<p class="text-sm text-muted">Feedback appears after you answer.</p>
 					{/if}
 					{#if training.message}
@@ -218,7 +249,7 @@
 					{/if}
 				</div>
 
-				{#if result}
+				{#if result || receipt}
 					<div class="mt-2 flex justify-end">
 						<button
 							type="button"
@@ -235,10 +266,16 @@
 		</div>
 
 		<div class="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
-			<p class="text-muted" data-testid="score">
-				Correct: <span class="font-mono text-fg">{session.correctCount}</span> · Incorrect:
-				<span class="font-mono text-fg">{incorrect}</span>
-			</p>
+			{#if assessment || session.correctCount === null}
+				<p class="text-muted" data-testid="score">
+					Answered: <span class="font-mono text-fg">{session.answeredCount}</span>
+				</p>
+			{:else}
+				<p class="text-muted" data-testid="score">
+					Correct: <span class="font-mono text-fg">{session.correctCount}</span> · Incorrect:
+					<span class="font-mono text-fg">{incorrect}</span>
+				</p>
+			{/if}
 			<button
 				type="button"
 				class="btn btn-secondary"
@@ -250,7 +287,9 @@
 		</div>
 		<p class="mt-4 text-xs text-muted">
 			Keyboard: Space plays, 1–{Math.min(question?.options.length ?? 9, 9)} answer, Enter goes to the
-			next question. Answers are saved immediately; you can leave and resume this session later.
+			next question. Answers are saved immediately; you can leave and resume this {assessment
+				? 'assessment'
+				: 'session'} later.
 		</p>
 	</section>
 {/if}

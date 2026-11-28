@@ -50,10 +50,7 @@
 
 <PageHeader title="History" description="Every training session, newest first." />
 
-<form
-	method="GET"
-	class="flex flex-wrap items-end gap-3 rounded-lg border border-border bg-surface p-3"
->
+<form method="GET" class="card flex flex-wrap items-end gap-3 p-3">
 	<label class="flex flex-col gap-1 text-sm">
 		<span class="text-muted">Category</span>
 		<select name="category" value={history.filters.category ?? ''}>
@@ -94,7 +91,7 @@
 </p>
 
 {#if history.items.length === 0}
-	<div class="mt-4 rounded-lg border border-border bg-surface p-6 text-center">
+	<div class="card mt-4 p-6 text-center">
 		{#if filtered}
 			<p>No sessions match these filters.</p>
 		{:else}
@@ -106,7 +103,7 @@
 	<!-- Narrow screens: one card per session, so no column is hidden behind a scroll. -->
 	<ul class="mt-2 space-y-2 sm:hidden" aria-label="Sessions">
 		{#each history.items as item (item.id)}
-			<li class="rounded-lg border border-border bg-surface p-3 text-sm" data-session-id={item.id}>
+			<li class="card p-3 text-sm" data-session-id={item.id}>
 				<a
 					class="font-medium underline-offset-2 hover:underline"
 					href={resolve('/sessions/[id]', { id: item.id })}
@@ -129,7 +126,7 @@
 		{/each}
 	</ul>
 
-	<div class="mt-2 hidden overflow-x-auto rounded-lg border border-border bg-surface sm:block">
+	<div class="card mt-2 hidden overflow-x-auto sm:block">
 		<table class="w-full text-sm" data-testid="history-table">
 			<thead class="text-left text-muted">
 				<tr>

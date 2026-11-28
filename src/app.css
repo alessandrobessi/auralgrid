@@ -27,6 +27,13 @@
 	--ag-accent-soft: #e2f1e9;
 	--ag-danger: #b42318;
 	--ag-focus: #1d7349;
+	/* Second accent for gradients and highlights (never used alone for meaning). */
+	--ag-accent-2: #1f6f8b;
+	--ag-shadow: 0 1px 2px rgb(16 32 24 / 0.05), 0 6px 20px -8px rgb(16 32 24 / 0.12);
+	--ag-shadow-lg: 0 2px 4px rgb(16 32 24 / 0.06), 0 18px 40px -16px rgb(16 32 24 / 0.22);
+	--ag-glow-1: rgb(29 115 73 / 0.1);
+	--ag-glow-2: rgb(31 111 139 / 0.08);
+	--ag-header: rgb(255 255 255 / 0.78);
 	/* Activity grid buckets (0, 1–9, 10–29, 30–59, 60+). */
 	--ag-level-0: #e6ebe8;
 	--ag-level-1: #a8dcbf;
@@ -51,6 +58,12 @@
 		--ag-accent-soft: #173327;
 		--ag-danger: #f97066;
 		--ag-focus: #4cc38a;
+		--ag-accent-2: #5ec4e0;
+		--ag-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -12px rgb(0 0 0 / 0.6);
+		--ag-shadow-lg: 0 2px 6px rgb(0 0 0 / 0.45), 0 20px 44px -18px rgb(0 0 0 / 0.75);
+		--ag-glow-1: rgb(76 195 138 / 0.09);
+		--ag-glow-2: rgb(94 196 224 / 0.07);
+		--ag-header: rgb(14 19 17 / 0.72);
 		--ag-level-0: #232d29;
 		--ag-level-1: #24603f;
 		--ag-level-2: #2f8f5e;
@@ -74,6 +87,12 @@
 	--ag-accent-soft: #173327;
 	--ag-danger: #f97066;
 	--ag-focus: #4cc38a;
+	--ag-accent-2: #5ec4e0;
+	--ag-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -12px rgb(0 0 0 / 0.6);
+	--ag-shadow-lg: 0 2px 6px rgb(0 0 0 / 0.45), 0 20px 44px -18px rgb(0 0 0 / 0.75);
+	--ag-glow-1: rgb(76 195 138 / 0.09);
+	--ag-glow-2: rgb(94 196 224 / 0.07);
+	--ag-header: rgb(14 19 17 / 0.72);
 	--ag-level-0: #232d29;
 	--ag-level-1: #24603f;
 	--ag-level-2: #2f8f5e;
@@ -93,6 +112,7 @@
 	--color-accent-hover: var(--ag-accent-hover);
 	--color-accent-fg: var(--ag-accent-fg);
 	--color-accent-soft: var(--ag-accent-soft);
+	--color-accent-2: var(--ag-accent-2);
 	--color-danger: var(--ag-danger);
 	--font-sans:
 		ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -110,6 +130,19 @@
 		min-height: 100vh;
 		font-family: var(--font-sans);
 		line-height: 1.5;
+		background-color: var(--ag-bg);
+		/* Two soft colour glows behind the content give the page depth without distracting. */
+		background-image:
+			radial-gradient(1100px 520px at 8% -12%, var(--ag-glow-1), transparent 70%),
+			radial-gradient(900px 480px at 100% -6%, var(--ag-glow-2), transparent 70%);
+		background-repeat: no-repeat;
+		-webkit-font-smoothing: antialiased;
+	}
+
+	h1,
+	h2,
+	h3 {
+		letter-spacing: -0.015em;
 	}
 
 	a {
@@ -167,7 +200,9 @@
 		transition:
 			background-color 120ms ease,
 			border-color 120ms ease,
-			color 120ms ease;
+			color 120ms ease,
+			transform 120ms ease,
+			box-shadow 120ms ease;
 	}
 
 	.btn:disabled,
@@ -178,12 +213,25 @@
 
 	.btn-primary {
 		background-color: var(--ag-accent);
+		background-image: linear-gradient(
+			180deg,
+			color-mix(in srgb, white 12%, transparent),
+			transparent
+		);
 		color: var(--ag-accent-fg);
+		box-shadow:
+			0 1px 2px rgb(0 0 0 / 0.12),
+			0 4px 12px -4px color-mix(in srgb, var(--ag-accent) 55%, transparent);
 	}
 
 	.btn-primary:hover:not(:disabled) {
 		background-color: var(--ag-accent-hover);
 		color: var(--ag-accent-fg);
+		transform: translateY(-1px);
+	}
+
+	.btn:active:not(:disabled) {
+		transform: translateY(0);
 	}
 
 	.btn-secondary {
@@ -195,6 +243,72 @@
 	.btn-secondary:hover:not(:disabled) {
 		background-color: var(--ag-surface-muted);
 		color: var(--ag-text);
+	}
+
+	/* Raised surface for content blocks. */
+	.card {
+		border: 1px solid var(--ag-border);
+		border-radius: 0.875rem;
+		background-color: var(--ag-surface);
+		box-shadow: var(--ag-shadow);
+	}
+
+	/* A card that is a link or contains the main action of a list item. */
+	.card-interactive {
+		transition:
+			box-shadow 150ms ease,
+			transform 150ms ease,
+			border-color 150ms ease;
+	}
+
+	.card-interactive:hover {
+		border-color: color-mix(in srgb, var(--ag-accent) 35%, var(--ag-border));
+		box-shadow: var(--ag-shadow-lg);
+		transform: translateY(-1px);
+	}
+
+	/* Small icon tile used next to headings and numbers. */
+	.icon-chip {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 2rem;
+		height: 2rem;
+		flex: none;
+		border-radius: 0.6rem;
+		background: linear-gradient(
+			135deg,
+			color-mix(in srgb, var(--ag-accent) 18%, var(--ag-surface)),
+			color-mix(in srgb, var(--ag-accent-2) 16%, var(--ag-surface))
+		);
+		color: var(--ag-accent);
+	}
+
+	/* Hero banner: gradient surface with readable text in both themes. */
+	.hero {
+		border: 1px solid color-mix(in srgb, var(--ag-accent) 25%, var(--ag-border));
+		border-radius: 1.1rem;
+		background:
+			radial-gradient(
+				600px 240px at 100% 0%,
+				color-mix(in srgb, var(--ag-accent-2) 16%, transparent),
+				transparent 70%
+			),
+			linear-gradient(
+				135deg,
+				color-mix(in srgb, var(--ag-accent) 14%, var(--ag-surface)),
+				var(--ag-surface) 70%
+			);
+		box-shadow: var(--ag-shadow);
+	}
+
+	/* Small uppercase label above a heading. */
+	.eyebrow {
+		font-size: 0.75rem;
+		font-weight: 600;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--ag-accent);
 	}
 }
 

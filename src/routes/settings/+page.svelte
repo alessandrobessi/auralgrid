@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
 	import { enhance } from '$app/forms';
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
@@ -166,10 +167,49 @@
 </form>
 
 <div class="mt-10 max-w-xl">
-	<StatusNotice heading="Data export and backup" plannedIn="M08, M12">
+	<section aria-labelledby="export-heading" class="card p-5" data-testid="export">
+		<h2 id="export-heading" class="text-lg font-semibold">Export your data</h2>
+		<p class="mt-1 text-sm text-muted">
+			Downloads are read-only: exporting never changes your data. Assessments still in progress are
+			left out until they end.
+		</p>
+		<!-- The paths are resolved; only a query string is appended. -->
+		<!-- eslint-disable svelte/no-navigation-without-resolve -->
+		<ul class="mt-3 flex flex-wrap gap-2">
+			<li>
+				<a
+					class="btn btn-secondary"
+					href={`${resolve('/api/v1/export')}?format=csv`}
+					download
+					data-sveltekit-reload
+				>
+					Answers (CSV)
+				</a>
+			</li>
+			<li>
+				<a
+					class="btn btn-secondary"
+					href={`${resolve('/api/v1/export')}?format=json`}
+					download
+					data-sveltekit-reload
+				>
+					Everything (JSON)
+				</a>
+			</li>
+		</ul>
+		<!-- eslint-enable svelte/no-navigation-without-resolve -->
+		<p class="mt-3 text-xs text-muted">
+			The CSV has one row per answer, with UTC timestamps, your local date, the question, your
+			answer, and the configuration; it opens in any spreadsheet. The JSON file contains every
+			session, question, answer, setting, and assessment protocol, with a schema version.
+		</p>
+	</section>
+
+	<StatusNotice heading="Backup and restore" plannedIn="M12">
 		<p>
-			CSV and JSON export are planned for M08, and a documented backup and restore procedure for
-			M12. Your data is stored in the SQLite file configured by <code>DATABASE_PATH</code>.
+			An export is not a full backup. Until the documented backup procedure arrives (M12), stop the
+			server and copy the whole data directory: the SQLite file configured by
+			<code>DATABASE_PATH</code> together with its <code>-wal</code> and <code>-shm</code> files.
 		</p>
 	</StatusNotice>
 </div>

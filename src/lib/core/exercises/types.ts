@@ -29,8 +29,11 @@ export interface CommonConfig {
 	fixedRootMidi?: number;
 	instrument: InstrumentId;
 	tempoBpm: number;
-	/** `null` = unlimited (practice only). */
-	questionCount: QuestionCount;
+	/**
+	 * Required scored answers; `null` = unlimited (practice only). Practice sessions use
+	 * `QUESTION_COUNT_CHOICES`; an assessment uses its blueprint size.
+	 */
+	questionCount: number | null;
 	mode: TrainingMode;
 	/** Preset the configuration was derived from, if any (for history and comparisons). */
 	presetId?: string;

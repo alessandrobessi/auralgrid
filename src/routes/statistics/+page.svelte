@@ -76,10 +76,7 @@
 	description="Accuracy, response time, mistakes, and skill development over time."
 />
 
-<form
-	method="GET"
-	class="flex flex-wrap items-end gap-3 rounded-lg border border-border bg-surface p-3"
->
+<form method="GET" class="card flex flex-wrap items-end gap-3 p-3">
 	<label class="flex flex-col gap-1 text-sm">
 		<span class="text-muted">Period</span>
 		<select name="range" value={filters.range}>
@@ -143,10 +140,7 @@
 </p>
 
 {#if !hasData}
-	<div
-		class="mt-6 rounded-lg border border-border bg-surface p-6 text-center"
-		data-testid="statistics-empty"
-	>
+	<div class="card mt-6 p-6 text-center" data-testid="statistics-empty">
 		{#if narrowed}
 			<p>No answers match these filters in this period.</p>
 			<p class="mt-1 text-sm text-muted">Widen the period or clear a filter.</p>
@@ -159,13 +153,13 @@
 	<section aria-labelledby="summary-heading" class="mt-6">
 		<h2 id="summary-heading" class="sr-only">Summary</h2>
 		<dl class="grid grid-cols-2 gap-3 sm:grid-cols-5" data-testid="statistics-summary">
-			<div class="rounded-lg border border-border bg-surface p-3">
+			<div class="card p-3">
 				<dt class="text-xs text-muted">Answers</dt>
 				<dd class="font-mono text-2xl" data-testid="stat-attempts">
 					{summary.attempts.toLocaleString('en-GB')}
 				</dd>
 			</div>
-			<div class="rounded-lg border border-border bg-surface p-3">
+			<div class="card p-3">
 				<dt class="text-xs text-muted">Accuracy</dt>
 				<dd class="font-mono text-2xl" data-testid="stat-accuracy">
 					{formatPercent(summary.accuracy, 1)}
@@ -174,14 +168,14 @@
 					{summary.correct} of {plural(summary.attempts, 'answer')}
 				</dd>
 			</div>
-			<div class="rounded-lg border border-border bg-surface p-3">
+			<div class="card p-3">
 				<dt class="text-xs text-muted">Median response time</dt>
 				<dd class="font-mono text-2xl" data-testid="stat-median">
 					{summary.medianResponseMs === null ? '—' : seconds(summary.medianResponseMs)}
 				</dd>
 				<dd class="text-xs text-muted">{plural(summary.responseSamples, 'timed answer')}</dd>
 			</div>
-			<div class="rounded-lg border border-border bg-surface p-3">
+			<div class="card p-3">
 				<dt class="text-xs text-muted">Replays per answer</dt>
 				<dd class="font-mono text-2xl" data-testid="stat-replays">
 					{summary.meanReplays.value === null ? '—' : summary.meanReplays.value.toFixed(2)}
@@ -190,7 +184,7 @@
 					{plural(summary.meanReplays.numerator, 'replay')} in total
 				</dd>
 			</div>
-			<div class="col-span-2 rounded-lg border border-border bg-surface p-3 sm:col-span-1">
+			<div class="card col-span-2 p-3 sm:col-span-1">
 				<dt class="text-xs text-muted">Accuracy without replay</dt>
 				<dd class="font-mono text-2xl" data-testid="stat-no-replay">
 					{ratioText(summary.noReplayAccuracy, 1)}
@@ -213,7 +207,7 @@
 				: 'bar or point (weeks start on Monday)'}. Periods without answers are gaps, not zeros.
 		</p>
 		<div class="mt-3 grid gap-6 lg:grid-cols-2">
-			<div class="min-w-0 rounded-lg border border-border bg-surface p-3">
+			<div class="card min-w-0 p-3">
 				<TimeChart
 					title={`Answers per ${unit}`}
 					testId="chart-volume"
@@ -232,7 +226,7 @@
 					notes={stats.series.map((b) => `${b.correct} correct`)}
 				/>
 			</div>
-			<div class="min-w-0 rounded-lg border border-border bg-surface p-3">
+			<div class="card min-w-0 p-3">
 				<TimeChart
 					title="Accuracy"
 					testId="chart-accuracy"
@@ -273,7 +267,7 @@
 					)}
 				/>
 			</div>
-			<div class="min-w-0 rounded-lg border border-border bg-surface p-3 lg:col-span-2">
+			<div class="card min-w-0 p-3 lg:col-span-2">
 				<TimeChart
 					title="Median response time"
 					testId="chart-response"
@@ -297,7 +291,7 @@
 
 	<section aria-labelledby="categories-heading" class="mt-8">
 		<h2 id="categories-heading" class="text-lg font-semibold">By category</h2>
-		<div class="mt-3 overflow-x-auto rounded-lg border border-border bg-surface">
+		<div class="card mt-3 overflow-x-auto">
 			<table class="w-full text-sm" data-testid="category-table">
 				<thead class="text-left text-muted">
 					<tr>
@@ -352,7 +346,7 @@
 					<a
 						href={href({ sort: sort === 'weakest' ? null : sort })}
 						class={[
-							'rounded-md px-2.5 py-1 no-underline',
+							'rounded-full px-3 py-1 no-underline',
 							sort === stats.sort
 								? 'bg-accent-soft font-semibold text-fg'
 								: 'text-muted hover:bg-surface-muted hover:text-fg'
@@ -370,7 +364,7 @@
 			The range is a 95% Wilson interval: an approximate guide to uncertainty, not proof of a
 			difference. Structures with fewer than 10 answers are marked “low data” and listed last.
 		</p>
-		<div class="mt-3 overflow-x-auto rounded-lg border border-border bg-surface">
+		<div class="card mt-3 overflow-x-auto">
 			<table class="w-full text-sm" data-testid="skills-table">
 				<thead class="text-left text-muted">
 					<tr>
@@ -434,7 +428,7 @@
 						<a
 							href={href({ matrix: view === 'rows' ? null : view })}
 							class={[
-								'rounded-md px-2.5 py-1 no-underline',
+								'rounded-full px-3 py-1 no-underline',
 								view === data.matrixView
 									? 'bg-accent-soft font-semibold text-fg'
 									: 'text-muted hover:bg-surface-muted hover:text-fg'
@@ -477,7 +471,7 @@
 					less often can look less confused. Filter by one configuration to compare like with like.
 				</p>
 			{/if}
-			<div class="mt-3 overflow-x-auto rounded-lg border border-border bg-surface">
+			<div class="card mt-3 overflow-x-auto">
 				<table class="text-sm" data-testid="confusion-table">
 					<thead>
 						<tr>
@@ -531,3 +525,72 @@
 		{/if}
 	</section>
 {/if}
+
+<section aria-labelledby="assessment-heading" class="mt-10" data-testid="assessment-trends">
+	<h2 id="assessment-heading" class="text-lg font-semibold">Assessment trends</h2>
+	<p class="text-xs text-muted">
+		All time, separate from practice{filters.category
+			? `; ${categoryLabels[filters.category].toLowerCase()} only`
+			: ''}. Each point is the first completed run of a week (Monday to Sunday). Runs ended early
+		are not included, and each protocol version has its own trend.
+	</p>
+	<div class="mt-3 grid gap-6 lg:grid-cols-2">
+		{#each data.assessments.protocols.filter((p) => !filters.category || p.category === filters.category) as protocol (protocol.id)}
+			<div class="card min-w-0 p-3" data-protocol={protocol.id}>
+				{#if protocol.weekly.length === 0}
+					<p class="font-semibold">
+						{protocol.name} <span class="text-xs font-normal text-muted">({protocol.id})</span>
+					</p>
+					<p class="mt-2 text-sm text-muted">
+						No completed run yet{protocol.incompleteRuns > 0
+							? ` (${plural(protocol.incompleteRuns, 'incomplete run')} not counted)`
+							: ''}.
+						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+						<a href={`${resolve('/train')}#assessments`}>Take it from Train</a>.
+					</p>
+				{:else}
+					<TimeChart
+						title={`${protocol.name} (${protocol.id})`}
+						testId={`chart-${protocol.id}`}
+						buckets={protocol.weekly.map((w) => `Week of ${formatDayMonth(w.week)}`)}
+						axisLabels={protocol.weekly.map((w) => formatDayMonth(w.week))}
+						series={[
+							{
+								key: 'score',
+								label: 'Weekly result',
+								kind: 'line',
+								values: protocol.weekly.map((w) => w.accuracy),
+								color: 'var(--ag-accent)'
+							},
+							{
+								key: 'chance',
+								label: 'Chance (guessing)',
+								kind: 'line',
+								values: protocol.weekly.map(() => protocol.chance),
+								color: 'var(--ag-text-muted)',
+								dashed: true
+							}
+						]}
+						format={(v: number) => formatPercent(v)}
+						yMax={1}
+						notes={protocol.weekly.map(
+							(w) =>
+								`${w.run.correct}/${w.run.attempts} correct` +
+								(w.run.medianResponseMs === null
+									? ''
+									: `, median ${seconds(w.run.medianResponseMs)}`) +
+								(w.otherRuns.length > 0
+									? `; ${w.otherRuns.length} more run(s) that week, not counted`
+									: '')
+						)}
+					/>
+					<p class="mt-1 text-xs text-muted">
+						{plural(protocol.completedRuns, 'completed run')}{protocol.incompleteRuns > 0
+							? `; ${plural(protocol.incompleteRuns, 'incomplete run')} not counted`
+							: ''}.
+					</p>
+				{/if}
+			</div>
+		{/each}
+	</div>
+</section>

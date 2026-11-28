@@ -15,6 +15,13 @@
       "when": 1795793769505,
       "tag": "0001_session_activity",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1795848282777,
+      "tag": "0002_assessments",
+      "breakpoints": true
     }
   ]
 }

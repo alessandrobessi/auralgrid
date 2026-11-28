@@ -6,7 +6,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import Database from 'better-sqlite3';
-import { asc } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 import { drizzle, type BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import * as schema from './schema.js';
@@ -70,6 +70,59 @@ export function syncExerciseDefinitions(db: AppDatabase, exercises: readonly Exe
 					}
 				})
 				.run();
+		}
+	});
+}
+
+export interface ProtocolSeed {
+	id: string;
+	category: string;
+	version: number;
+	config: unknown;
+	blueprint: unknown;
+}
+
+/**
+ * Inserts missing assessment protocols. Protocols are immutable (ADR 0012): if a stored protocol
+ * differs from the code with the same ID, startup fails instead of changing what past
+ * assessments were measured against. A changed protocol needs a new ID.
+ */
+export function syncAssessmentProtocols(
+	db: AppDatabase,
+	protocols: readonly ProtocolSeed[],
+	now: number
+): void {
+	db.transaction((tx) => {
+		for (const protocol of protocols) {
+			const configJson = JSON.stringify(protocol.config);
+			const blueprintJson = JSON.stringify(protocol.blueprint);
+			const stored = tx
+				.select()
+				.from(schema.assessmentProtocols)
+				.where(eq(schema.assessmentProtocols.id, protocol.id))
+				.get();
+			if (!stored) {
+				tx.insert(schema.assessmentProtocols)
+					.values({
+						id: protocol.id,
+						category: protocol.category,
+						version: protocol.version,
+						configJson,
+						blueprintJson,
+						createdAt: now
+					})
+					.run();
+			} else if (
+				stored.configJson !== configJson ||
+				stored.blueprintJson !== blueprintJson ||
+				stored.category !== protocol.category ||
+				stored.version !== protocol.version
+			) {
+				throw new Error(
+					`Assessment protocol ${protocol.id} differs from the stored version. ` +
+						'Protocols are immutable: release the change under a new protocol ID.'
+				);
+			}
 		}
 	});
 }

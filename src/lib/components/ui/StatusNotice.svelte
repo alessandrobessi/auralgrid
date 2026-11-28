@@ -14,11 +14,7 @@
 	const headingId = $props.id();
 </script>
 
-<section
-	aria-labelledby={headingId}
-	data-testid="status-notice"
-	class="rounded-lg border border-border bg-surface p-5"
->
+<section aria-labelledby={headingId} data-testid="status-notice" class="card p-5">
 	<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
 		<h2 id={headingId} class="text-lg font-semibold">{heading}</h2>
 		{#if plannedIn}

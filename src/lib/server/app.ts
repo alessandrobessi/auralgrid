@@ -7,18 +7,22 @@
  */
 
 import { DATABASE_PATH, DEFAULT_TIMEZONE } from '$app/env/private';
+import { ASSESSMENT_PROTOCOLS } from '#lib/core/assessments/protocols.js';
 import { listExercises } from '#lib/core/exercises/registry.js';
 import {
 	ensureLocalProfile,
 	isValidTimezone,
 	migrateDatabase,
 	openDatabase,
+	syncAssessmentProtocols,
 	syncExerciseDefinitions,
 	type DatabaseHandle
 } from './db/connection.js';
 import { log } from './log.js';
 import { createActivityService, type ActivityService } from './services/activity.js';
 import { createStatisticsService, type StatisticsService } from './services/statistics.js';
+import { createAssessmentService, type AssessmentService } from './services/assessments.js';
+import { createExportService, type ExportService } from './services/export.js';
 import { createHistoryService, type HistoryService } from './services/history.js';
 import { createSettingsService, type SettingsService } from './services/settings.js';
 import { createTrainingService, type TrainingService } from './services/training.js';
@@ -31,6 +35,8 @@ interface AppState {
 	settings: SettingsService;
 	activity: ActivityService;
 	statistics: StatisticsService;
+	assessments: AssessmentService;
+	exports: ExportService;
 }
 
 let state: AppState | undefined;
@@ -55,6 +61,7 @@ export function initializeApp(): AppState {
 				version: e.version
 			}))
 		);
+		syncAssessmentProtocols(database.db, ASSESSMENT_PROTOCOLS, Date.now());
 		const userId = ensureLocalProfile(database.db, {
 			timezone: resolveTimezone(),
 			now: Date.now()
@@ -67,7 +74,9 @@ export function initializeApp(): AppState {
 			history: createHistoryService({ db }),
 			settings: createSettingsService({ db }),
 			activity: createActivityService({ db }),
-			statistics: createStatisticsService({ db })
+			statistics: createStatisticsService({ db }),
+			assessments: createAssessmentService({ db }),
+			exports: createExportService({ db })
 		};
 		log('info', 'Database ready', { path: DATABASE_PATH });
 		return state;

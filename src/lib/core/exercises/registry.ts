@@ -5,7 +5,7 @@
  * Pure module: no Svelte, audio, database, or browser imports.
  */
 
-import { validateCommonConfig } from './common.js';
+import { validateCommonConfig, type ValidationOptions } from './common.js';
 import { chordExercise } from './chord.js';
 import { intervalExercise } from './interval.js';
 import { scaleExercise } from './scale.js';
@@ -28,10 +28,13 @@ export function getExercise(id: string): ExerciseDefinition | undefined {
 }
 
 /** All problems with a configuration (common + category-specific); empty means valid. */
-export function validateExerciseConfig(config: ExerciseConfig): string[] {
+export function validateExerciseConfig(
+	config: ExerciseConfig,
+	options: ValidationOptions = {}
+): string[] {
 	const definition = getExercise(config.exerciseId);
 	if (!definition) return [`Unknown exercise ${config.exerciseId}`];
-	const common = validateCommonConfig(config, definition);
+	const common = validateCommonConfig(config, definition, options);
 	// Category checks assume a structurally sound configuration.
 	return common.length > 0 ? common : definition.validate(config);
 }

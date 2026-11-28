@@ -23,6 +23,12 @@ export const createSessionRequestSchema = z.strictObject({
 	config: z.unknown()
 });
 
+/** Starts a run of a standardized assessment protocol (AG-033). */
+export const createAssessmentRequestSchema = z.strictObject({
+	requestId: z.uuid(),
+	protocolId: z.string().min(1).max(64)
+});
+
 /**
  * Active-time checkpoint for one visit to a session page (AG-021, ADR 0009). `activeMs` is the
  * cumulative active time of that visit; repeated reports keep the maximum, so retries are safe.
@@ -72,9 +78,12 @@ export interface SessionDto {
 	/** Required scored answers; null = unlimited. */
 	questionCount: number | null;
 	answeredCount: number;
-	correctCount: number;
+	/** Hidden (null) while an assessment is running: no score before completion (AG-034). */
+	correctCount: number | null;
 	/** Estimated active practice time (sum of checkpoints); null when never measured. */
 	activeDurationMs: number | null;
+	/** Protocol of an assessment session; null for practice. */
+	assessmentProtocolId: string | null;
 }
 
 /** A question as the browser sees it: no target and no label that discloses it. */
@@ -99,15 +108,32 @@ export interface AnswerResult {
 	rootMidi: number;
 }
 
-export interface AnswerResponse {
-	result: AnswerResult;
-	session: SessionDto;
+/**
+ * Acknowledgment of an assessment answer: confirms what was saved without disclosing whether it
+ * was correct (AG-034).
+ */
+export interface AnswerReceipt {
+	attemptId: string;
+	questionId: string;
+	selectedAnswer: StructureId;
 }
+
+/** Practice answers return the result; assessment answers return a receipt only. */
+export type AnswerResponse =
+	| { result: AnswerResult; receipt?: never; session: SessionDto }
+	| { receipt: AnswerReceipt; result?: never; session: SessionDto };
 
 export interface SessionState {
 	session: SessionDto;
-	/** The latest question: unanswered (result null) or answered with its result. */
-	current: { question: PublicQuestion; result: AnswerResult | null } | null;
+	/**
+	 * The latest question: unanswered (result and receipt null), or answered with its result
+	 * (practice) or only a receipt (a running assessment).
+	 */
+	current: {
+		question: PublicQuestion;
+		result: AnswerResult | null;
+		receipt: AnswerReceipt | null;
+	} | null;
 }
 
 export type NextQuestionResponse =
@@ -179,7 +205,14 @@ export interface ActivityResponse {
 }
 
 export type ApiErrorCode =
-	'invalid_request' | 'invalid_config' | 'not_found' | 'conflict' | 'forbidden' | 'internal';
+	| 'invalid_request'
+	| 'invalid_config'
+	| 'not_found'
+	| 'conflict'
+	| 'forbidden'
+	/** The client cancelled the request before its body arrived (nothing was stored). */
+	| 'client_closed'
+	| 'internal';
 
 export interface ApiErrorBody {
 	error: {

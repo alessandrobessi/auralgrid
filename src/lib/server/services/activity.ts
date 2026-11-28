@@ -20,6 +20,7 @@ import { CATEGORIES, type Category } from '#lib/core/exercises/types.js';
 import { localDateOf, localDateRange, type LocalDate } from '#lib/core/time/zoned.js';
 import type { AppDatabase } from '../db/connection.js';
 import { attempts, exerciseDefinitions, questions, sessions } from '../db/schema.js';
+import { disclosedAttempts } from './scored.js';
 
 const zero = (): Counts => ({ attempts: 0, correct: 0 });
 const zeroByCategory = () =>
@@ -65,6 +66,7 @@ export function createActivityService({
 				.where(
 					and(
 						eq(sessions.userId, userId),
+						disclosedAttempts,
 						gte(attempts.answeredAt, range.start),
 						lt(attempts.answeredAt, range.end)
 					)
@@ -91,7 +93,7 @@ export function createActivityService({
 				.from(attempts)
 				.innerJoin(questions, eq(questions.id, attempts.questionId))
 				.innerJoin(sessions, eq(sessions.id, questions.sessionId))
-				.where(eq(sessions.userId, userId))
+				.where(and(eq(sessions.userId, userId), disclosedAttempts))
 				.orderBy(asc(attempts.answeredAt))
 				.all();
 

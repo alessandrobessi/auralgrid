@@ -38,6 +38,7 @@ import {
 import { addDays, localDateOf, localDateRange, type LocalDate } from '#lib/core/time/zoned.js';
 import type { AppDatabase } from '../db/connection.js';
 import { attempts, exerciseDefinitions, questions, sessions } from '../db/schema.js';
+import { disclosedAttempts } from './scored.js';
 
 const MODES: readonly TrainingMode[] = ['practice', 'assessment', 'adaptive'];
 const RANGE_DAYS: Record<Exclude<StatisticsRange, 'all'>, number> = {
@@ -123,7 +124,7 @@ export function createStatisticsService({
 			.from(attempts)
 			.innerJoin(questions, eq(questions.id, attempts.questionId))
 			.innerJoin(sessions, eq(sessions.id, questions.sessionId))
-			.where(eq(sessions.userId, userId))
+			.where(and(eq(sessions.userId, userId), disclosedAttempts))
 			.get();
 		return row?.first == null ? null : localDateOf(row.first, timezone);
 	}
@@ -150,6 +151,7 @@ export function createStatisticsService({
 
 		const conditions = [
 			eq(sessions.userId, userId),
+			disclosedAttempts,
 			gte(attempts.answeredAt, range.start),
 			lt(attempts.answeredAt, range.end)
 		];

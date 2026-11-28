@@ -1,6 +1,7 @@
 <script lang="ts">
 	import '../app.css';
 	import favicon from '#lib/assets/favicon.svg';
+	import LogoMark from '#lib/components/ui/LogoMark.svelte';
 	import SiteHeader from '#lib/components/ui/SiteHeader.svelte';
 	import { page } from '$app/state';
 	import type { LayoutProps } from './$types';
@@ -32,8 +33,14 @@
 	</main>
 
 	<footer class="border-t border-border">
-		<p class="mx-auto max-w-5xl px-4 py-4 text-sm text-muted">
-			AuralGrid — private, single-user instance. Training data stays on this server.
-		</p>
+		<div
+			class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-5 text-sm text-muted"
+		>
+			<p class="flex items-center gap-2">
+				<LogoMark class="size-5" />
+				AuralGrid — private, single-user instance.
+			</p>
+			<p>Training data stays on this server.</p>
+		</div>
 	</footer>
 </div>

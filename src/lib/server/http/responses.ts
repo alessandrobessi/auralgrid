@@ -57,7 +57,17 @@ export async function readJson<T extends z.ZodType>(
 	request: Request,
 	schema: T
 ): Promise<z.infer<T>> {
-	const text = await request.text();
+	let text: string;
+	try {
+		text = await request.text();
+	} catch (cause) {
+		// The client went away while sending the body (a tab closed during a keepalive save):
+		// nothing was stored, and it is not a server fault.
+		if (request.signal.aborted || (cause instanceof Error && cause.message === 'aborted')) {
+			throw new ServiceError('client_closed', 'The request was cancelled by the client');
+		}
+		throw cause;
+	}
 	let data: unknown = {};
 	if (text.trim() !== '') {
 		try {

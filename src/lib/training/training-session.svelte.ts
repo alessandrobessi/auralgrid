@@ -17,6 +17,7 @@
 
 import type {
 	ActivityCheckpoint,
+	AnswerReceipt,
 	AnswerResult,
 	PublicQuestion,
 	SessionDto,
@@ -48,6 +49,11 @@ export interface TrainingDependencies {
 	createId?: () => string;
 	/** Initial master volume (the user's saved preference). */
 	volume?: number;
+	/**
+	 * Remembers assessment questions whose single play has completed, so a reload cannot grant a
+	 * second listen. Defaults to `localStorage` (best effort).
+	 */
+	playedQuestions?: PlayedQuestions;
 	/** Page visibility source; omitted in non-browser tests. */
 	visibility?: {
 		isVisible(): boolean;
@@ -55,11 +61,48 @@ export interface TrainingDependencies {
 	};
 }
 
+export interface PlayedQuestions {
+	has(questionId: string): boolean;
+	add(questionId: string): void;
+}
+
+const PLAYED_KEY = 'auralgrid:assessment-played';
+
+/** `localStorage`-backed record of played assessment questions; never throws. */
+export const browserPlayedQuestions: PlayedQuestions = {
+	has(questionId) {
+		try {
+			return (JSON.parse(localStorage.getItem(PLAYED_KEY) ?? '[]') as string[]).includes(
+				questionId
+			);
+		} catch {
+			return false;
+		}
+	},
+	add(questionId) {
+		try {
+			const ids = JSON.parse(localStorage.getItem(PLAYED_KEY) ?? '[]') as string[];
+			localStorage.setItem(PLAYED_KEY, JSON.stringify([...ids.slice(-199), questionId]));
+		} catch {
+			/* Storage unavailable: the in-memory phase still enforces one play. */
+		}
+	}
+};
+
+const memoryPlayedQuestions = (): PlayedQuestions => {
+	// Not rendered state; read only through `has`.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	const ids = new Set<string>();
+	return { has: (id) => ids.has(id), add: (id) => void ids.add(id) };
+};
+
 export class TrainingSession {
 	phase = $state<TrainingPhase>('loading');
 	session = $state<SessionDto | null>(null);
 	question = $state<PublicQuestion | null>(null);
 	result = $state<AnswerResult | null>(null);
+	/** Acknowledgment of a saved assessment answer (no correctness until the end). */
+	receipt = $state<AnswerReceipt | null>(null);
 	/** The option the user chose for the current question (kept if saving fails). */
 	selected = $state<string | null>(null);
 	/** Plays after the first one, before answering. */
@@ -67,9 +110,13 @@ export class TrainingSession {
 	/** A recoverable problem to show to the user. */
 	message = $state<string | null>(null);
 
+	/** Assessments allow one completed play per question, no replays, and no feedback (AG-034). */
+	readonly isAssessment = $derived(this.session?.mode === 'assessment');
 	readonly canPlay = $derived(
 		this.question !== null &&
-			(this.phase === 'ready' || this.phase === 'awaiting-answer' || this.phase === 'feedback')
+			(this.isAssessment
+				? this.phase === 'ready'
+				: this.phase === 'ready' || this.phase === 'awaiting-answer' || this.phase === 'feedback')
 	);
 	readonly canAnswer = $derived(this.phase === 'awaiting-answer');
 	readonly canAdvance = $derived(this.phase === 'feedback');
@@ -103,6 +150,7 @@ export class TrainingSession {
 			now: () => performance.now(),
 			createId: () => crypto.randomUUID(),
 			volume: DEFAULT_VOLUME,
+			playedQuestions: memoryPlayedQuestions(),
 			...deps
 		};
 		this.#segmentId = this.#deps.createId();
@@ -138,6 +186,13 @@ export class TrainingSession {
 			this.result = state.current.result;
 			this.selected = state.current.result.selectedAnswer;
 			this.phase = 'feedback';
+		} else if (state.current.receipt) {
+			this.receipt = state.current.receipt;
+			this.selected = state.current.receipt.selectedAnswer;
+			this.phase = 'feedback';
+		} else if (this.isAssessment && this.#deps.playedQuestions.has(state.current.question.id)) {
+			// Its one play already happened before the reload: answering is all that is left.
+			this.phase = 'awaiting-answer';
 		}
 	}
 
@@ -158,6 +213,7 @@ export class TrainingSession {
 			const engine = await this.#loadEngine();
 			if (controller.signal.aborted) return;
 			await engine.play(this.question.audio, controller.signal);
+			if (this.isAssessment) this.#deps.playedQuestions.add(this.question.id);
 			if (isFirstPlay) this.#startTiming();
 			this.phase = returnPhase;
 		} catch (error) {
@@ -194,7 +250,8 @@ export class TrainingSession {
 				...(activity ? { activity } : {})
 			});
 			if (activity) this.#savedActiveMs = Math.max(this.#savedActiveMs, activity.activeMs);
-			this.result = response.result;
+			this.result = response.result ?? null;
+			this.receipt = response.receipt ?? null;
 			this.session = response.session;
 			this.#timer.reset();
 			this.phase = 'feedback';
@@ -316,6 +373,7 @@ export class TrainingSession {
 		try {
 			const state = await this.#deps.api.getSession(session.id);
 			this.result = null;
+			this.receipt = null;
 			this.selected = null;
 			await this.start(state);
 			this.message = message;
@@ -328,6 +386,7 @@ export class TrainingSession {
 	#showQuestion(question: PublicQuestion, timingReliable: boolean): void {
 		this.question = question;
 		this.result = null;
+		this.receipt = null;
 		this.selected = null;
 		this.replayCount = 0;
 		this.#timer.reset();
@@ -355,7 +414,12 @@ export class TrainingSession {
 		this.#playback = null;
 		this.#engine?.stop();
 		if (this.phase === 'playing') {
-			this.phase = this.result ? 'feedback' : this.#timer.started ? 'awaiting-answer' : 'ready';
+			this.phase =
+				this.result || this.receipt
+					? 'feedback'
+					: this.#timer.started
+						? 'awaiting-answer'
+						: 'ready';
 		}
 	}
 }

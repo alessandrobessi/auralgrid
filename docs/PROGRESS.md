@@ -46,6 +46,96 @@ Architecture decisions: [`adr/`](adr/README.md).
 | AG-027 | Dashboard summaries                 | Complete                                                           |
 | AG-028 | MVP verification                    | Automated parts done; manual audio and MVP walkthrough outstanding |
 
+## 2026-11-28 — M08 / AG-033–AG-036, plus restyle and README
+
+- **Status:**
+  - All four issues are implemented, with their acceptance criteria covered by automated tests.
+  - Exit gate met: assessments run from start to finish with a separate trend, and exports are
+    checked against the database records.
+  - The UI restyle, logo, and README screenshots were requested by the maintainer alongside M08.
+- M07 was pushed as `758b5b0`.
+
+### Changes
+
+- **AG-033 Assessment protocols**
+  - `src/lib/core/assessments/protocols.ts` defines the three roadmap protocols: 20, 24, and 32
+    items. Each protocol fixes the pool order, playback, tempo, the synth, and a register of
+    C3–B3, with a balanced blueprint of target and root.
+  - Migration `0002` adds `assessment_protocols` and `sessions.assessment_protocol_id`.
+  - Startup inserts missing protocols and refuses to start if a stored protocol differs from the
+    code (immutability).
+  - Runs ask each blueprint item once, in random order, at its fixed root.
+- **AG-034 Assessment UX**
+  - Answers return a receipt (no correctness). The session DTO hides the correct count while a
+    run is active, restored state shows receipts, and the summary returns 409 until the end.
+  - The dashboard, statistics, and exports leave out running assessments.
+  - **Playback:** one completed play per question; an interrupted play can be repeated. After a
+    reload, a local flag blocks a second listen. The server refuses answers that report replays.
+  - **During the run:** the view shows "Answered: n" and "Answer saved".
+  - **Results page:** shows the protocol and the chance level.
+  - Runs ended early are `incomplete`. Runs can be resumed. Practice behaviour is unchanged.
+- **AG-035 Assessment trends**
+  - Only completed runs count. Each protocol version has its own trend, and the weekly result is
+    the first completed run of each local week; other runs are listed, never preferred.
+  - Statistics shows a separate trend chart with a dashed chance line. Train and the dashboard
+    show this week's status with Start, Take again, or Resume.
+- **AG-036 Data export**
+  - `GET /api/v1/export?format=csv|json`:
+    - CSV: one row per answer, 27 columns, RFC 4180, UTF-8 BOM, formula-injection protection.
+      Optional `from`, `to`, and `category` filters; invalid values return 400.
+    - JSON: a versioned document (`schemaVersion: 1`).
+  - Both formats are read-only and run in one transaction. Settings has download links and backup
+    guidance.
+- **Restyle (maintainer request)**
+  - **Logo:** grid cells stacked like an equalizer. Used in the header, footer, favicon, and
+    README.
+  - **Page:** tinted background with soft glows; raised `card` surfaces with depth; a sticky,
+    translucent header (from the `sm` breakpoint); pill navigation.
+  - **Buttons:** primary buttons with a gradient and shadow, and hover lift (reduced motion is
+    respected).
+  - **Dashboard:** a "today" banner, and KPI cards with icon chips; day details sit beside the
+    grids on wide screens.
+  - **Fix found while reviewing:** after answering, every option was disabled at 60% opacity,
+    which washed out the correct and wrong highlights. The highlighted options now stay at full
+    strength with tinted backgrounds.
+- **README**
+  - Logo (light and dark), badges, a feature list, and six screenshots.
+  - `npm run screenshots` regenerates them from synthetic demo data on a temporary database.
+- **Logging fix**
+  - A keepalive save cut off by a closing tab used to be logged as "Unexpected API error" (500).
+  - It is now a `client_closed` 400 logged at info level, with a unit test.
+- **Test fixes:**
+  - The migration upgrade test no longer depends on state left by an earlier test, and it now
+    checks migration `0002`.
+  - `createScenario` gained per-answer timing, replays, and configuration overrides.
+- Docs: ADR 0012; README; roadmap AG-033–AG-036 ticked.
+
+### Tests executed and actual results (2026-11-28, Node 24.22.3)
+
+| Check                                             | Result                                                                                                                                    |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run verify` (macOS)                          | Exit 0: types 0 errors and 0 warnings, lint clean, format clean, build OK                                                                 |
+| Unit tests                                        | 231 passed (new: protocols, blueprint, weekly rule, CSV, client assessment state, cancelled requests)                                     |
+| Integration tests                                 | 80 passed (new: assessment lifecycle and non-disclosure, trends, immutability, export fixtures, read-only export, upgrade through `0002`) |
+| Browser tests (macOS)                             | 163 passed, 33 skipped (the 8 fresh-server tests run only in desktop Chromium), including a full assessment (E2E-10) and exports (E2E-12) |
+| Clean install + full CI in `node:24.22.3` (Linux) | `npm ci` + `verify` (231 + 80) + all four browser projects: 163 passed, 33 skipped                                                        |
+| Found by tests                                    | The training view showed the score right after an assessment's last answer, before the results page (fixed)                               |
+| Visual review                                     | Dashboard, Train, statistics, training, confusion matrix, light and dark, 1280 px and 390 px (README screenshots)                         |
+| GitHub CI for M07 (`758b5b0`)                     | Green                                                                                                                                     |
+
+### Known limitations
+
+- The one-play rule is enforced in the browser, plus a server check on reported replays. It
+  exists for comparability, not security (ADR 0012).
+- The weekly result uses the week in which a run ended.
+- JSON import is not provided (not required for v1.0). Backup and restore come in M12.
+- Unchanged: the M06 manual MVP check (AG-028) and the M04 listening checks are outstanding.
+
+### Next issue
+
+- Maintainer: approve committing and pushing M08 and the restyle; run the M06 manual check.
+- Then **M09 / AG-037 — Skill context and estimation.**
+
 ## 2026-11-28 — M07 / AG-029–AG-032
 
 - **Status:**
@@ -116,7 +206,7 @@ Architecture decisions: [`adr/`](adr/README.md).
 
 ### Next issue
 
-- Maintainer: approve committing and pushing M07, and run the M06 manual MVP check.
+- ~~Maintainer: approve committing and pushing M07~~ (pushed as `758b5b0`); run the M06 manual MVP check.
 - Then **M08 / AG-033 — Assessment protocols.**
 
 ## 2026-11-28 — M06 / AG-025–AG-028

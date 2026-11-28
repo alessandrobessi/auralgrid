@@ -162,7 +162,8 @@ describe('answers', () => {
 		const userId = setup();
 		const session = start(userId);
 		const question = nextQuestion(userId, session.id);
-		const { result, session: after } = answer(userId, session.id, question, 2);
+		const { result: maybeResult, session: after } = answer(userId, session.id, question, 2);
+		const result = maybeResult!;
 		const target = handle.sqlite
 			.prepare('select target_id as t from questions where id = ?')
 			.get(question.id) as { t: string };
@@ -319,9 +320,17 @@ describe('state, summary, and restart', () => {
 		const session = start(userId);
 		expect(service.getSessionState(userId, session.id).current).toBeNull();
 		const question = nextQuestion(userId, session.id);
-		expect(service.getSessionState(userId, session.id).current).toEqual({ question, result: null });
+		expect(service.getSessionState(userId, session.id).current).toEqual({
+			question,
+			result: null,
+			receipt: null
+		});
 		const { result } = answer(userId, session.id, question);
-		expect(service.getSessionState(userId, session.id).current).toEqual({ question, result });
+		expect(service.getSessionState(userId, session.id).current).toEqual({
+			question,
+			result,
+			receipt: null
+		});
 	});
 
 	it('preserves state across a server restart (new connection to the same file)', () => {
@@ -356,7 +365,7 @@ describe('state, summary, and restart', () => {
 		const summary = service.getSessionSummary(userId, full.id);
 		expect(summary.session.status).toBe('incomplete');
 		expect(summary.attempts).toHaveLength(4);
-		expect(summary.accuracy).toBe(summary.session.correctCount / 4);
+		expect(summary.accuracy).toBe(summary.session.correctCount! / 4);
 		expect(summary.perTarget.reduce((n, t) => n + t.attempts, 0)).toBe(4);
 		expect(summary.medianResponseTimeMs).toBe(1200);
 		expect(summary.responseTimeSamples).toBe(4);

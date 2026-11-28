@@ -6,9 +6,11 @@ import {
 	ensureLocalProfile,
 	migrateDatabase,
 	openDatabase,
+	syncAssessmentProtocols,
 	syncExerciseDefinitions,
 	type DatabaseHandle
 } from '#lib/server/db/connection.js';
+import { ASSESSMENT_PROTOCOLS } from '#lib/core/assessments/protocols.js';
 import { listExercises } from '#lib/core/exercises/registry.js';
 import { seededRng } from '#lib/core/random.js';
 import { createTrainingService } from '#lib/server/services/training.js';
@@ -29,6 +31,7 @@ export function createTestDatabase(): TestDatabase {
 	const handle = openDatabase(file);
 	migrateDatabase(handle.db);
 	syncExerciseDefinitions(handle.db, seedsFromRegistry());
+	syncAssessmentProtocols(handle.db, ASSESSMENT_PROTOCOLS, 1_700_000_000_000);
 	const userId = ensureLocalProfile(handle.db, { timezone: 'Europe/Rome', now: 1_700_000_000_000 });
 	return {
 		...handle,

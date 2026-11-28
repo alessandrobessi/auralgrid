@@ -32,6 +32,7 @@ export class ApiError extends Error {
 
 export interface TrainingApi {
 	createSession(requestId: string, config: ExerciseConfig): Promise<SessionDto>;
+	createAssessment(requestId: string, protocolId: string): Promise<SessionDto>;
 	getSession(sessionId: string): Promise<SessionState>;
 	next(sessionId: string): Promise<NextQuestionResponse>;
 	answer(sessionId: string, submission: AnswerSubmission): Promise<AnswerResponse>;
@@ -78,6 +79,8 @@ export function createTrainingApi(fetchFn: typeof fetch = fetch, base = '/api/v1
 
 	return {
 		createSession: (requestId, config) => call('POST', '/sessions', { requestId, config }),
+		createAssessment: (requestId, protocolId) =>
+			call('POST', '/assessments', { requestId, protocolId }),
 		getSession: (id) => call('GET', `/sessions/${encodeURIComponent(id)}`),
 		next: (id) => call('POST', `/sessions/${encodeURIComponent(id)}/next`, {}),
 		answer: (id, submission) =>

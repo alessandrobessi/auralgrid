@@ -119,7 +119,7 @@
 
 <form onsubmit={start} class="space-y-6" novalidate>
 	{#if presets.length > 0}
-		<fieldset class="rounded-lg border border-border bg-surface p-4">
+		<fieldset class="card p-4">
 			<legend class="px-1 font-semibold">Preset</legend>
 			<p class="text-sm text-muted">Presets work without changing any other setting.</p>
 			<div class="mt-3 grid gap-2 sm:grid-cols-2">
@@ -163,7 +163,7 @@
 		</fieldset>
 	{/if}
 
-	<fieldset class="rounded-lg border border-border bg-surface p-4">
+	<fieldset class="card p-4">
 		<legend class="px-1 font-semibold">Answers</legend>
 		<p class="text-sm text-muted">Select at least two. Each question uses one of these.</p>
 		<div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -180,7 +180,7 @@
 		</div>
 	</fieldset>
 
-	<fieldset class="rounded-lg border border-border bg-surface p-4">
+	<fieldset class="card p-4">
 		<legend class="px-1 font-semibold">Playback</legend>
 		<div class="mt-1 grid gap-2 sm:grid-cols-2">
 			{#each definition.playbackModes as mode (mode.id)}
@@ -205,7 +205,7 @@
 		</div>
 	</fieldset>
 
-	<fieldset class="rounded-lg border border-border bg-surface p-4">
+	<fieldset class="card p-4">
 		<legend class="px-1 font-semibold">Session</legend>
 		<div class="grid gap-4 sm:grid-cols-3">
 			<label class="flex flex-col gap-1 text-sm">
@@ -214,9 +214,7 @@
 					value={config.questionCount === null ? 'unlimited' : String(config.questionCount)}
 					onchange={(e) => {
 						const value = e.currentTarget.value;
-						config.questionCount = (
-							value === 'unlimited' ? null : Number(value)
-						) as ExerciseConfig['questionCount'];
+						config.questionCount = value === 'unlimited' ? null : Number(value);
 					}}
 				>
 					{#each QUESTION_COUNT_CHOICES as count (String(count))}
@@ -246,7 +244,7 @@
 		</div>
 	</fieldset>
 
-	<fieldset class="rounded-lg border border-border bg-surface p-4">
+	<fieldset class="card p-4">
 		<legend class="px-1 font-semibold">Starting note</legend>
 		<p class="text-sm text-muted">
 			Questions start on a random note in this range, or always on the same note. Every note of the

@@ -90,7 +90,7 @@ describe('history (AG-022)', () => {
 			answeredCount: 3,
 			questionCount: 10
 		});
-		expect(triads.accuracy).toBe(triads.correctCount / 3);
+		expect(triads.accuracy).toBe(triads.correctCount! / 3);
 		expect(page.items[2].accuracy).toBeNull();
 	});
 

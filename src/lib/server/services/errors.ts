@@ -3,6 +3,7 @@ import type { ApiErrorCode } from '#lib/contracts/api.js';
 const STATUS: Record<ApiErrorCode, number> = {
 	invalid_request: 400,
 	invalid_config: 400,
+	client_closed: 400,
 	forbidden: 403,
 	not_found: 404,
 	conflict: 409,

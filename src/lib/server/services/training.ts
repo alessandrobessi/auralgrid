@@ -13,6 +13,7 @@ import { parseExerciseConfig } from '#lib/contracts/exercise-config.js';
 import type {
 	ActivityCheckpoint,
 	ActivityResponse,
+	AnswerReceipt,
 	AnswerResponse,
 	AnswerResult,
 	AnswerSubmission,
@@ -26,13 +27,24 @@ import type {
 	SessionSummary
 } from '#lib/contracts/api.js';
 import { accuracy, median } from '#lib/core/analytics/stats.js';
-import { generateQuestion, getExercise } from '#lib/core/exercises/registry.js';
+import {
+	itemConfig,
+	nextItem,
+	type AssessmentProtocol,
+	type BlueprintItem
+} from '#lib/core/assessments/protocols.js';
+import {
+	generateQuestion,
+	getExercise,
+	validateExerciseConfig
+} from '#lib/core/exercises/registry.js';
 import { selectBalancedTarget } from '#lib/core/exercises/scheduler.js';
 import type { AnswerOption, ExerciseConfig } from '#lib/core/exercises/types.js';
 import type { AudioPattern } from '#lib/core/music/patterns.js';
 import { seededRng, type Rng } from '#lib/core/random.js';
 import type { AppDatabase } from '../db/connection.js';
 import {
+	assessmentProtocols,
 	attempts,
 	exerciseDefinitions,
 	questions,
@@ -143,6 +155,39 @@ export function createTrainingService(deps: TrainingDependencies) {
 		};
 	}
 
+	function toReceipt(attempt: AttemptRow): AnswerReceipt {
+		return {
+			attemptId: attempt.id,
+			questionId: attempt.questionId,
+			selectedAnswer: attempt.selectedAnswerId
+		};
+	}
+
+	/** True while an assessment is running: answers are acknowledged, never scored (AG-034). */
+	function isRunningAssessment(session: SessionRow): boolean {
+		return session.mode === 'assessment' && session.status === 'active';
+	}
+
+	/** The stored (immutable) protocol of an assessment session. */
+	function loadProtocol(tx: Db, protocolId: string): AssessmentProtocol {
+		const row = tx
+			.select()
+			.from(assessmentProtocols)
+			.where(eq(assessmentProtocols.id, protocolId))
+			.get();
+		if (!row) throw notFound('Assessment protocol');
+		const config = JSON.parse(row.configJson) as ExerciseConfig;
+		return {
+			id: row.id,
+			version: row.version,
+			category: config.category,
+			name: row.id,
+			description: '',
+			config,
+			blueprint: JSON.parse(row.blueprintJson) as BlueprintItem[]
+		};
+	}
+
 	function latestQuestion(tx: Db, sessionId: string) {
 		return tx
 			.select()
@@ -223,6 +268,52 @@ export function createTrainingService(deps: TrainingDependencies) {
 				startedAt: now(),
 				endedAt: null,
 				activeDurationMs: null,
+				assessmentProtocolId: null,
+				creationRequestId: input.requestId
+			};
+			tx.insert(sessions).values(row).run();
+			return { session: toSessionDto(tx, row), created: true };
+		}, IMMEDIATE);
+	}
+
+	/**
+	 * Starts a run of an assessment protocol (AG-033). The configuration comes from the stored
+	 * protocol, never from the client. The same request ID returns the same session.
+	 */
+	function createAssessment(
+		userId: string,
+		input: { requestId: string; protocolId: string }
+	): { session: SessionDto; created: boolean } {
+		return db.transaction((tx) => {
+			const protocol = loadProtocol(tx, input.protocolId);
+			const existing = tx
+				.select()
+				.from(sessions)
+				.where(and(eq(sessions.userId, userId), eq(sessions.creationRequestId, input.requestId)))
+				.get();
+			if (existing) {
+				if (existing.assessmentProtocolId !== protocol.id) {
+					throw conflict('This request ID was already used for a different session');
+				}
+				return { session: toSessionDto(tx, existing), created: false };
+			}
+			const problems = validateExerciseConfig(protocol.config, { allowAssessment: true });
+			if (problems.length > 0) {
+				throw new Error(`Assessment protocol ${protocol.id} is invalid: ${problems.join('; ')}`);
+			}
+			const definition = getExercise(protocol.config.exerciseId)!;
+			const row: SessionRow = {
+				id: createId(),
+				userId,
+				exerciseId: protocol.config.exerciseId,
+				exerciseVersion: definition.version,
+				mode: 'assessment',
+				configJson: JSON.stringify(protocol.config),
+				status: 'active',
+				startedAt: now(),
+				endedAt: null,
+				activeDurationMs: null,
+				assessmentProtocolId: protocol.id,
 				creationRequestId: input.requestId
 			};
 			tx.insert(sessions).values(row).run();
@@ -235,12 +326,15 @@ export function createTrainingService(deps: TrainingDependencies) {
 			const session = loadSession(tx, userId, sessionId);
 			const config = configOf(session);
 			const latest = latestQuestion(tx, sessionId);
+			const hidden = isRunningAssessment(session);
+			const attempt = latest?.attempts ?? null;
 			return {
 				session: toSessionDto(tx, session),
 				current: latest
 					? {
 							question: toPublicQuestion(latest.questions, config),
-							result: latest.attempts ? toResult(latest.questions, latest.attempts, config) : null
+							result: attempt && !hidden ? toResult(latest.questions, attempt, config) : null,
+							receipt: attempt && hidden ? toReceipt(attempt) : null
 						}
 					: null
 			};
@@ -275,15 +369,27 @@ export function createTrainingService(deps: TrainingDependencies) {
 			}
 
 			const issued = tx
-				.select({ target: questions.targetId })
+				.select({ target: questions.targetId, rootMidi: questions.rootMidi })
 				.from(questions)
 				.where(eq(questions.sessionId, sessionId))
 				.orderBy(asc(questions.sequence))
-				.all()
-				.map((row) => row.target);
+				.all();
 			const rng = createRng();
-			const target = selectBalancedTarget(config.answerPool, issued, rng);
-			const generated = generateQuestion(config, { target, rng });
+			let generated;
+			if (session.assessmentProtocolId) {
+				// Assessments ask each blueprint item once, in random order, at its fixed root.
+				const protocol = loadProtocol(tx, session.assessmentProtocolId);
+				const item = nextItem(protocol.blueprint, issued, rng);
+				if (!item) return { status: 'complete', session: toSessionDto(tx, session) };
+				generated = generateQuestion(itemConfig(protocol, item), { target: item.target, rng });
+				if (generated.rootMidi !== item.rootMidi) {
+					throw new Error(`Protocol ${protocol.id} produced root ${generated.rootMidi}`);
+				}
+			} else {
+				const targets = issued.map((row) => row.target);
+				const target = selectBalancedTarget(config.answerPool, targets, rng);
+				generated = generateQuestion(config, { target, rng });
+			}
 
 			const row: QuestionRow = {
 				id: createId(),
@@ -326,20 +432,23 @@ export function createTrainingService(deps: TrainingDependencies) {
 				.get();
 			if (!question) throw notFound('Question');
 
+			const assessment = session.mode === 'assessment';
 			const existing = tx.select().from(attempts).where(eq(attempts.questionId, question.id)).get();
 			if (existing) {
+				// Assessment answers are only acknowledged; the result is in the final summary.
+				const saved = assessment
+					? { receipt: toReceipt(existing) }
+					: { result: toResult(question, existing, config) };
 				if (existing.selectedAnswerId !== submission.selectedAnswer) {
-					throw conflict('This question has already been answered with a different option', {
-						result: toResult(question, existing, config)
-					});
+					throw conflict('This question has already been answered with a different option', saved);
 				}
-				return {
-					result: toResult(question, existing, config),
-					session: toSessionDto(tx, session)
-				};
+				return { ...saved, session: toSessionDto(tx, session) };
 			}
 
 			if (session.status !== 'active') throw conflict('This session has ended');
+			if (assessment && submission.replayCount !== 0) {
+				throw invalid('Assessment questions can be played only once');
+			}
 			if (submission.activity) {
 				session.activeDurationMs = applyCheckpoint(tx, session, submission.activity);
 			}
@@ -367,7 +476,10 @@ export function createTrainingService(deps: TrainingDependencies) {
 					.where(eq(sessions.id, sessionId))
 					.run();
 			}
-			return { result: toResult(question, attempt, config), session: toSessionDto(tx, updated) };
+			const session_ = toSessionDto(tx, updated);
+			return assessment
+				? { receipt: toReceipt(attempt), session: session_ }
+				: { result: toResult(question, attempt, config), session: session_ };
 		}, IMMEDIATE);
 	}
 
@@ -422,7 +534,11 @@ export function createTrainingService(deps: TrainingDependencies) {
 
 	function getSessionSummary(userId: string, sessionId: string): SessionSummary {
 		return db.transaction((tx) => {
-			const session = toSessionDto(tx, loadSession(tx, userId, sessionId));
+			const row = loadSession(tx, userId, sessionId);
+			if (isRunningAssessment(row)) {
+				throw conflict('Assessment results are available when the assessment ends');
+			}
+			const session = toSessionDto(tx, row);
 			const rows = tx
 				.select()
 				.from(questions)
@@ -470,7 +586,7 @@ export function createTrainingService(deps: TrainingDependencies) {
 			const times = answered.map((a) => a.responseTimeMs);
 			return {
 				session,
-				accuracy: accuracy(session.correctCount, session.answeredCount),
+				accuracy: accuracy(answered.filter((a) => a.isCorrect).length, answered.length),
 				perTarget,
 				attempts: answered,
 				medianResponseTimeMs: median(times),
@@ -496,6 +612,7 @@ export function createTrainingService(deps: TrainingDependencies) {
 
 	return {
 		createSession,
+		createAssessment,
 		getSessionState,
 		nextQuestion,
 		submitAnswer,

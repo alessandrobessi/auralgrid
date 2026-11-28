@@ -19,6 +19,8 @@ export function toSessionDto(
 	counts: { answered: number; correct: number }
 ): SessionDto {
 	const config = configOf(row);
+	// A running assessment discloses no score (AG-034).
+	const hidden = row.mode === 'assessment' && row.status === 'active';
 	return {
 		id: row.id,
 		exerciseId: row.exerciseId,
@@ -31,7 +33,8 @@ export function toSessionDto(
 		endedAt: row.endedAt,
 		questionCount: config.questionCount,
 		answeredCount: counts.answered,
-		correctCount: counts.correct,
-		activeDurationMs: row.activeDurationMs
+		correctCount: hidden ? null : counts.correct,
+		activeDurationMs: row.activeDurationMs,
+		assessmentProtocolId: row.assessmentProtocolId
 	};
 }

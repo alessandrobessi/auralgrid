@@ -37,6 +37,23 @@ export const exerciseDefinitions = sqliteTable(
 	(t) => [check('exercise_category', sql`${t.category} in ('interval', 'scale', 'chord')`)]
 );
 
+/**
+ * Assessment protocols (roadmap §9.3, ADR 0012). Rows are immutable: startup inserts missing
+ * protocols and refuses to start if a stored protocol differs from the code with the same ID.
+ */
+export const assessmentProtocols = sqliteTable(
+	'assessment_protocols',
+	{
+		id: text('id').primaryKey(),
+		category: text('category').notNull(),
+		version: integer('version').notNull(),
+		configJson: text('config_json').notNull(),
+		blueprintJson: text('blueprint_json').notNull(),
+		createdAt: integer('created_at').notNull()
+	},
+	(t) => [check('protocol_category', sql`${t.category} in ('interval', 'scale', 'chord')`)]
+);
+
 export const sessions = sqliteTable(
 	'sessions',
 	{
@@ -54,6 +71,8 @@ export const sessions = sqliteTable(
 		startedAt: integer('started_at').notNull(),
 		endedAt: integer('ended_at'),
 		activeDurationMs: integer('active_duration_ms'),
+		/** The protocol of an assessment session; null for practice. */
+		assessmentProtocolId: text('assessment_protocol_id').references(() => assessmentProtocols.id),
 		/** Client idempotency key for session creation; unique per user. */
 		creationRequestId: text('creation_request_id').notNull()
 	},

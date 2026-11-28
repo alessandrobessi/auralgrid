@@ -102,7 +102,8 @@ export function createHistoryService({ db }: { db: AppDatabase }) {
 					return {
 						...dto,
 						presetName: presetName(dto.config),
-						accuracy: accuracy(dto.correctCount, dto.answeredCount)
+						accuracy:
+							dto.correctCount === null ? null : accuracy(dto.correctCount, dto.answeredCount)
 					};
 				}),
 				filters,

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { isActiveRoute, primaryNavigation } from '#lib/navigation.js';
+	import LogoMark from './LogoMark.svelte';
 
 	interface Props {
 		/** Current URL pathname, used to mark the active section. */
@@ -10,21 +11,18 @@
 	let { pathname }: Props = $props();
 </script>
 
-<header class="border-b border-border bg-surface">
+<header
+	class="relative z-30 border-b border-border bg-(--ag-header) backdrop-blur-md backdrop-saturate-150 sm:sticky sm:top-0"
+>
 	<div
 		class="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
 	>
 		<a
 			href={resolve('/')}
-			class="flex items-center gap-2 font-semibold text-fg no-underline hover:text-fg"
+			class="flex items-center gap-2.5 text-lg font-bold tracking-tight text-fg no-underline hover:text-fg"
 		>
-			<svg aria-hidden="true" viewBox="0 0 16 16" class="size-5" fill="currentColor">
-				<rect x="1" y="1" width="6" height="6" rx="1" class="text-accent" />
-				<rect x="9" y="1" width="6" height="6" rx="1" opacity="0.45" />
-				<rect x="1" y="9" width="6" height="6" rx="1" opacity="0.45" />
-				<rect x="9" y="9" width="6" height="6" rx="1" class="text-accent" />
-			</svg>
-			<span>AuralGrid</span>
+			<LogoMark class="size-8 drop-shadow-sm" />
+			<span>Aural<span class="text-accent">Grid</span></span>
 		</a>
 
 		<nav aria-label="Primary">
@@ -36,9 +34,9 @@
 							href={resolve(item.href)}
 							aria-current={active ? 'page' : undefined}
 							class={[
-								'block rounded-md px-3 py-2 text-center text-sm font-medium no-underline',
+								'block rounded-full px-3.5 py-1.5 text-center text-sm font-medium no-underline transition-colors',
 								active
-									? 'bg-accent-soft font-semibold text-fg'
+									? 'bg-accent-soft font-semibold text-fg shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--ag-accent)_30%,transparent)]'
 									: 'text-muted hover:bg-surface-muted hover:text-fg'
 							]}
 						>

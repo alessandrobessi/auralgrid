@@ -73,3 +73,22 @@ describe('API error responses (AG-024)', () => {
 		});
 	});
 });
+
+describe('cancelled requests', () => {
+	it('report a client cancellation instead of an unexpected error', async () => {
+		const body = new ReadableStream({
+			start(controller) {
+				controller.error(new Error('aborted'));
+			}
+		});
+		const request = new Request('http://localhost/api', {
+			method: 'POST',
+			body,
+			duplex: 'half'
+		} as RequestInit);
+		await expect(readJson(request, z.object({}))).rejects.toMatchObject({
+			code: 'client_closed',
+			status: 400
+		});
+	});
+});

@@ -14,6 +14,8 @@
 		values: readonly (number | null)[];
 		/** CSS colour (a theme variable). */
 		color: string;
+		/** Dashed line, for reference values such as chance level. */
+		dashed?: boolean;
 	}
 
 	interface Props {
@@ -141,7 +143,15 @@
 					<span class="inline-flex items-center gap-1">
 						<svg width="16" height="8" aria-hidden="true">
 							{#if s.kind === 'line'}
-								<line x1="0" x2="16" y1="4" y2="4" stroke={s.color} stroke-width="2" />
+								<line
+									x1="0"
+									x2="16"
+									y1="4"
+									y2="4"
+									stroke={s.color}
+									stroke-width="2"
+									stroke-dasharray={s.dashed ? '4 3' : undefined}
+								/>
 							{:else if s.kind === 'points'}
 								<circle cx="8" cy="4" r="4" fill={s.color} />
 							{:else}
@@ -229,11 +239,12 @@
 							fill="none"
 							stroke={s.color}
 							stroke-width="2"
+							stroke-dasharray={s.dashed ? '4 3' : undefined}
 							stroke-linejoin="round"
 						/>
 					{/if}
 					{#each s.values as value, index (index)}
-						{#if value !== null && (s.kind === 'points' || active === index || isolated(s.values, index))}
+						{#if value !== null && !s.dashed && (s.kind === 'points' || active === index || isolated(s.values, index))}
 							<circle
 								cx={x(index)}
 								cy={y(value)}

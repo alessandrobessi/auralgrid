@@ -7,6 +7,7 @@
 	import type { SessionStatus, SessionSummary } from '#lib/contracts/api.js';
 	import type { Settings } from '#lib/contracts/settings.js';
 	import { accuracy as accuracyOf, formatPercent } from '#lib/core/analytics/stats.js';
+	import { chanceLevel, getProtocol } from '#lib/core/assessments/protocols.js';
 	import { describeConfig } from '#lib/core/exercises/describe.js';
 	import { midiToNoteName } from '#lib/core/music/midi.js';
 	import { formatDateTime, formatDuration } from '#lib/core/time/zoned.js';
@@ -42,6 +43,11 @@
 		active: { label: 'Active', detail: 'This session is still in progress.' }
 	};
 
+	const protocol = $derived(
+		session.assessmentProtocolId ? getProtocol(session.assessmentProtocolId) : undefined
+	);
+	const chance = $derived(protocol ? chanceLevel(protocol) : null);
+
 	const seconds = (ms: number | null) => (ms === null ? '—' : `${(ms / 1000).toFixed(1)} s`);
 
 	async function repeat() {
@@ -60,7 +66,20 @@
 
 <section aria-labelledby="summary-heading" class="mx-auto max-w-2xl">
 	<p class="text-sm font-semibold tracking-wide text-muted uppercase">{session.exerciseName}</p>
-	<h1 id="summary-heading" class="mt-1 text-2xl font-semibold">Session summary</h1>
+	<h1 id="summary-heading" class="mt-1 text-2xl font-semibold">
+		{session.mode === 'assessment' ? 'Assessment results' : 'Session summary'}
+	</h1>
+	{#if session.assessmentProtocolId}
+		<p class="mt-1 text-sm text-muted" data-testid="assessment-protocol">
+			{protocol?.name ?? session.assessmentProtocolId} · protocol {session.assessmentProtocolId}
+			{#if chance !== null}
+				· guessing would score about {formatPercent(chance)}
+			{/if}
+			{#if session.status !== 'completed'}
+				· ended early, so it is not part of the assessment trend
+			{/if}
+		</p>
+	{/if}
 	<p class="mt-2">
 		<span
 			class="rounded-full bg-surface-muted px-2 py-0.5 text-sm font-medium"
@@ -72,24 +91,24 @@
 	</p>
 
 	<dl class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-		<div class="rounded-lg border border-border bg-surface p-3">
+		<div class="card p-3">
 			<dt class="text-xs text-muted">Score</dt>
 			<dd class="font-mono text-xl" data-testid="summary-score">
 				{session.correctCount} / {session.answeredCount}
 			</dd>
 		</div>
-		<div class="rounded-lg border border-border bg-surface p-3">
+		<div class="card p-3">
 			<dt class="text-xs text-muted">Accuracy</dt>
 			<dd class="font-mono text-xl" data-testid="summary-accuracy">
 				{formatPercent(summary.accuracy)}
 			</dd>
 		</div>
-		<div class="rounded-lg border border-border bg-surface p-3">
+		<div class="card p-3">
 			<dt class="text-xs text-muted">Median response</dt>
 			<dd class="font-mono text-xl">{seconds(summary.medianResponseTimeMs)}</dd>
 			<dd class="text-xs text-muted">{summary.responseTimeSamples} timed answers</dd>
 		</div>
-		<div class="rounded-lg border border-border bg-surface p-3">
+		<div class="card p-3">
 			<dt class="text-xs text-muted">Active practice time</dt>
 			<dd class="font-mono text-xl" data-testid="summary-duration">
 				{formatDuration(session.activeDurationMs)}
@@ -116,7 +135,7 @@
 
 	{#if summary.attempts.length > 0}
 		<h2 class="mt-8 text-lg font-semibold">By {session.category}</h2>
-		<div class="mt-2 overflow-x-auto rounded-lg border border-border bg-surface">
+		<div class="card mt-2 overflow-x-auto">
 			<table class="w-full text-sm" data-testid="by-target">
 				<thead class="text-left text-muted">
 					<tr>
@@ -171,7 +190,7 @@
 				</button>
 			</p>
 		{/if}
-		<div class="mt-2 overflow-x-auto rounded-lg border border-border bg-surface">
+		<div class="card mt-2 overflow-x-auto">
 			<table class="w-full text-sm" data-testid="attempts-table">
 				<thead class="text-left text-muted">
 					<tr>
@@ -235,9 +254,14 @@
 	</dl>
 
 	<div class="mt-8 flex flex-wrap gap-3">
-		<button type="button" class="btn btn-primary" disabled={repeating} onclick={repeat}>
-			Repeat this configuration
-		</button>
+		{#if session.mode === 'practice'}
+			<button type="button" class="btn btn-primary" disabled={repeating} onclick={repeat}>
+				Repeat this configuration
+			</button>
+		{:else}
+			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+			<a href={`${resolve('/train')}#assessments`} class="btn btn-primary">Assessments</a>
+		{/if}
 		<a href={resolve('/train')} class="btn btn-secondary">Back to Train</a>
 		<a href={resolve('/')} class="btn btn-secondary">Overview</a>
 	</div>

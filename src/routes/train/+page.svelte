@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import AssessmentCards from '#lib/components/assessments/AssessmentCards.svelte';
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import { presetsFor } from '#lib/core/exercises/presets.js';
 	import { listExercises } from '#lib/core/exercises/registry.js';
@@ -17,9 +18,7 @@
 		<h2 id="resume-heading" class="text-lg font-semibold">Continue where you left off</h2>
 		<ul class="mt-3 space-y-2">
 			{#each data.activeSessions as session (session.id)}
-				<li
-					class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface p-3"
-				>
+				<li class="card flex flex-wrap items-center justify-between gap-3 p-3">
 					<span>
 						<span class="font-medium">{session.exerciseName}</span>
 						<span class="text-sm text-muted">
@@ -47,9 +46,7 @@
 			<p class="text-muted">{exercise.description}</p>
 			<ul class="mt-3 grid gap-3 sm:grid-cols-2">
 				{#each presetsFor(exercise.id) as preset (preset.id)}
-					<li
-						class="flex flex-col justify-between gap-3 rounded-lg border border-border bg-surface p-4"
-					>
+					<li class="card card-interactive flex flex-col justify-between gap-3 p-4">
 						<div>
 							<h3 class="font-medium">{preset.name}</h3>
 							<p class="text-sm text-muted">{preset.description}</p>
@@ -70,3 +67,15 @@
 		</section>
 	{/each}
 </div>
+
+<section aria-labelledby="assessments-heading" class="mt-10" id="assessments">
+	<h2 id="assessments-heading" class="text-xl font-semibold">Weekly assessments</h2>
+	<p class="text-muted">
+		Fixed tests that stay the same every week, so your scores can be compared over time. Each
+		question plays once and the score appears at the end. Your first completed run of each week is
+		the weekly result.
+	</p>
+	<div class="mt-3">
+		<AssessmentCards protocols={data.assessments.protocols} />
+	</div>
+</section>

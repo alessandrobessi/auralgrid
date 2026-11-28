@@ -33,7 +33,7 @@ function migrationsUpTo(count: number): string {
 
 const session = (overrides: Partial<typeof sessions.$inferInsert> = {}) => ({
 	id: 's1',
-	userId: handle.userId,
+	userId: overrides.userId ?? handle.userId,
 	exerciseId: 'interval-recognition',
 	exerciseVersion: '1.0.0',
 	mode: 'practice',
@@ -81,6 +81,7 @@ describe('migrations', () => {
 			.map((row) => (row as { name: string }).name)
 			.sort();
 		expect(tables).toEqual([
+			'assessment_protocols',
 			'attempts',
 			'exercise_definitions',
 			'questions',
@@ -109,10 +110,14 @@ describe('migrations', () => {
 			migrateDatabase(old.db, oldMigrations);
 			syncExerciseDefinitions(old.db, seedsFromRegistry());
 			const userId = ensureLocalProfile(old.db, { timezone: 'Europe/Rome', now: 1 });
-			old.db
-				.insert(sessions)
-				.values({ ...session(), userId, activeDurationMs: 42_000 })
-				.run();
+			// Raw SQL: the current Drizzle schema has columns the old database does not.
+			old.sqlite
+				.prepare(
+					`insert into sessions (id, user_id, exercise_id, exercise_version, mode, config_json,
+					 status, started_at, active_duration_ms, creation_request_id)
+					 values ('s1', ?, 'interval-recognition', '1.0.0', 'practice', '{}', 'active', 1, 42000, 'r1')`
+				)
+				.run(userId);
 			old.close();
 
 			const upgraded = openDatabase(file);
@@ -120,9 +125,15 @@ describe('migrations', () => {
 			const rows = upgraded.sqlite.prepare('select id, active_duration_ms from sessions').all();
 			expect(rows).toEqual([{ id: 's1', active_duration_ms: 42_000 }]);
 			const tables = upgraded.sqlite
-				.prepare("select name from sqlite_master where name = 'session_activity'")
+				.prepare(
+					"select name from sqlite_master where name in ('session_activity', 'assessment_protocols')"
+				)
 				.all();
-			expect(tables).toHaveLength(1);
+			expect(tables).toHaveLength(2);
+			// Existing sessions are practice sessions without a protocol.
+			expect(
+				upgraded.sqlite.prepare('select assessment_protocol_id as p from sessions').get()
+			).toEqual({ p: null });
 			expect(
 				upgraded.sqlite.prepare('select count(*) as n from __drizzle_migrations').get()
 			).toEqual({ n: MIGRATION_COUNT });

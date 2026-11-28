@@ -877,10 +877,10 @@ Build persistence in the first vertical slice rather than waiting until all exer
 
 **Goal:** measure improvement under comparable conditions and make data portable.
 
-- [ ] **AG-033 — Assessment protocols.** Add migration, immutable versioned protocols, balanced blueprint generation. Acceptance: tests verify exact target counts and valid roots for each protocol.
-- [ ] **AG-034 — Assessment UX.** Restrict playback to one completed play, hide feedback and score until completion, handle incomplete runs. Acceptance: ordinary practice behavior is unchanged; assessment mode does not disclose answer keys in intermediate results (return acknowledgment only and restrict session DTO until completion).
-- [ ] **AG-035 — Assessment trends.** Display comparable scores, time, chance reference, and weekly first-completion rule. Acceptance: protocol versions are not mixed; incomplete assessments are excluded from trend.
-- [ ] **AG-036 — Data export.** Implement CSV and versioned JSON downloads. Acceptance: exported row counts and fields match fixtures; Unicode and CSV escaping work; download does not alter source data.
+- [x] **AG-033 — Assessment protocols.** Add migration, immutable versioned protocols, balanced blueprint generation. Acceptance: tests verify exact target counts and valid roots for each protocol.
+- [x] **AG-034 — Assessment UX.** Restrict playback to one completed play, hide feedback and score until completion, handle incomplete runs. Acceptance: ordinary practice behavior is unchanged; assessment mode does not disclose answer keys in intermediate results (return acknowledgment only and restrict session DTO until completion).
+- [x] **AG-035 — Assessment trends.** Display comparable scores, time, chance reference, and weekly first-completion rule. Acceptance: protocol versions are not mixed; incomplete assessments are excluded from trend.
+- [x] **AG-036 — Data export.** Implement CSV and versioned JSON downloads. Acceptance: exported row counts and fields match fixtures; Unicode and CSV escaping work; download does not alter source data.
 
 **Exit gate:** repeatable assessments run from start to finish and provide a separate progress trend. Exports are verified against database records.
 

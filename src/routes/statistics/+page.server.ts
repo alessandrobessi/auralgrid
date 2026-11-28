@@ -4,8 +4,10 @@ import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ url, locals, parent }) => {
 	const { settings } = await parent();
+	const { statistics, assessments } = app();
 	return {
-		statistics: app().statistics.getStatistics(locals.userId, {
+		assessments: assessments.overview(locals.userId, settings.timezone),
+		statistics: statistics.getStatistics(locals.userId, {
 			timezone: settings.timezone,
 			filters: parseStatisticsFilters(url.searchParams),
 			sort: parseSkillSort(url.searchParams.get('sort'))

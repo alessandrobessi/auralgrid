@@ -14,10 +14,16 @@ export const PLAYABLE_MIN_MIDI = 21;
 export const PLAYABLE_MAX_MIDI = 108;
 export const MIN_ANSWER_OPTIONS = 2;
 
+export interface ValidationOptions {
+	/** Assessment configurations come from protocols, never from a client request. */
+	allowAssessment?: boolean;
+}
+
 /** Checks that apply to every category. Returns problems (empty = valid). */
 export function validateCommonConfig(
 	config: ExerciseConfig,
-	definition: ExerciseDefinition
+	definition: ExerciseDefinition,
+	options: ValidationOptions = {}
 ): string[] {
 	const problems: string[] = [];
 	if (config.exerciseId !== definition.id) {
@@ -66,7 +72,10 @@ export function validateCommonConfig(
 	) {
 		problems.push(`tempo must be between ${TEMPO_MIN_BPM} and ${TEMPO_MAX_BPM} BPM`);
 	}
-	if (config.mode !== 'practice') problems.push(`mode "${config.mode}" is not available yet`);
+	const allowed = options.allowAssessment ? ['practice', 'assessment'] : ['practice'];
+	if (!allowed.includes(config.mode)) {
+		problems.push(`mode "${config.mode}" is not available here`);
+	}
 	return problems;
 }
 
