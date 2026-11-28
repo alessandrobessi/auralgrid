@@ -7,12 +7,13 @@ intervals, scales, and chords; records every answer in a local database; and tur
 into activity grids, statistics, and practice recommendations. No subscription, external API, or
 AI service is needed.
 
-> **Status: MVP candidate (milestones M01–M06 implemented).** You can practise interval, scale,
+> **Status: milestones M01–M07 implemented.** You can practise interval, scale,
 > and chord recognition with presets or custom settings. Every answer is saved to SQLite. The
 > Overview dashboard shows activity grids (overall and per category), accuracy, active days,
 > streaks, practice time, recent sessions, and Resume. History lists every session with details
 > and replay; Settings stores theme, timezone, default session length, and volume. Statistics
-> (M07) and later features are not built yet. See [`docs/PROGRESS.md`](docs/PROGRESS.md) for the
+> shows filtered trends, per-category and per-structure accuracy, response times, replays, and a
+> confusion matrix. Assessments, export (M08), and adaptive training (M09) are not built yet. See [`docs/PROGRESS.md`](docs/PROGRESS.md) for the
 > current state and [`docs/ROADMAP.md`](docs/ROADMAP.md) for the full specification and plan.
 
 ## Stack

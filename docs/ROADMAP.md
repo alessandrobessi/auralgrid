@@ -866,10 +866,10 @@ Build persistence in the first vertical slice rather than waiting until all exer
 
 **Goal:** explain what the user is learning and where errors occur.
 
-- [ ] **AG-029 — Analytics service.** Implement date/category/mode/configuration filters, weighted accuracy, volume, median time, replay metrics, and skill accuracy. Acceptance: tests verify denominators, null handling, date bounds, and weighted vs unweighted results.
-- [ ] **AG-030 — Trend charts.** Implement volume, accuracy, rolling trend, and response-time charts with sample counts. Acceptance: filters affect charts consistently; missing values are gaps, not zeros.
-- [ ] **AG-031 — Confusion matrix.** Implement counts, row normalization, row totals, compatible configuration filters, and option-exposure warning. Acceptance: hand-calculated test matrix matches displayed values and labels; empty rows are not divided by zero.
-- [ ] **AG-032 — Skill breakdown.** Add sortable per-target statistics, category drill-down, uncertainty display where appropriate. Acceptance: weakest skills use correct sample counts; low-data states are labeled.
+- [x] **AG-029 — Analytics service.** Implement date/category/mode/configuration filters, weighted accuracy, volume, median time, replay metrics, and skill accuracy. Acceptance: tests verify denominators, null handling, date bounds, and weighted vs unweighted results.
+- [x] **AG-030 — Trend charts.** Implement volume, accuracy, rolling trend, and response-time charts with sample counts. Acceptance: filters affect charts consistently; missing values are gaps, not zeros.
+- [x] **AG-031 — Confusion matrix.** Implement counts, row normalization, row totals, compatible configuration filters, and option-exposure warning. Acceptance: hand-calculated test matrix matches displayed values and labels; empty rows are not divided by zero.
+- [x] **AG-032 — Skill breakdown.** Add sortable per-target statistics, category drill-down, uncertainty display where appropriate. Acceptance: weakest skills use correct sample counts; low-data states are labeled.
 
 **Exit gate:** statistics match hand-calculated fixtures and can be filtered without misleading comparisons.
 

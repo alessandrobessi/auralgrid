@@ -3,10 +3,8 @@
  */
 
 import { afterEach, describe, expect, it } from 'vitest';
-import { seededRng } from '#lib/core/random.js';
 import { createActivityService } from '#lib/server/services/activity.js';
-import { createTrainingService } from '#lib/server/services/training.js';
-import { createTestDatabase, presetConfig, uuid, type TestDatabase } from './helpers.js';
+import { createScenario, type TestDatabase } from './helpers.js';
 
 let handle: TestDatabase;
 afterEach(() => handle?.cleanup());
@@ -15,58 +13,16 @@ const PRESET = { interval: 'basic-intervals', scale: 'major-vs-minor-scales', ch
 type Category = keyof typeof PRESET;
 
 function setup(today: string) {
-	handle = createTestDatabase();
-	let clock = Date.parse('2026-01-01T00:00:00Z');
-	let seed = 1;
-	let request = 0;
-	const training = createTrainingService({
-		db: handle.db,
-		now: () => clock,
-		createRng: () => seededRng(seed++)
-	});
+	const scenario = createScenario();
+	handle = scenario.handle;
 	const activity = createActivityService({ db: handle.db, now: () => Date.parse(today) });
-	const targetOf = handle.sqlite.prepare<[string], { target_id: string }>(
-		'select target_id from questions where id = ?'
-	);
-
-	/**
-	 * Starts a session at `start` and answers one question per entry of `answers` (true =
-	 * correct), each at its own instant. Leaves the session active unless `finish`.
-	 */
-	function practise(
+	const practise = (
 		category: Category,
 		start: string,
 		answers: [iso: string, correct: boolean][],
 		options: { finish?: boolean; activeMs?: number } = {}
-	) {
-		clock = Date.parse(start);
-		const { session } = training.createSession(handle.userId, {
-			requestId: uuid(++request),
-			config: presetConfig(PRESET[category], { questionCount: null })
-		});
-		for (const [iso, correct] of answers) {
-			clock = Date.parse(iso);
-			const next = training.nextQuestion(handle.userId, session.id);
-			if (next.status !== 'question') throw new Error('expected a question');
-			const target = targetOf.get(next.question.id)!.target_id;
-			const option = next.question.options.find((o) => (o.id === target) === correct)!;
-			training.submitAnswer(handle.userId, session.id, {
-				questionId: next.question.id,
-				selectedAnswer: option.id,
-				responseTimeMs: 1000,
-				replayCount: 0
-			});
-		}
-		if (options.activeMs !== undefined) {
-			handle.sqlite
-				.prepare('update sessions set active_duration_ms = ? where id = ?')
-				.run(options.activeMs, session.id);
-		}
-		if (options.finish !== false) training.finishSession(handle.userId, session.id);
-		return session.id;
-	}
-
-	return { activity, practise, training, userId: handle.userId };
+	) => scenario.practise(PRESET[category], start, answers, options);
+	return { activity, practise, training: scenario.training, userId: handle.userId };
 }
 
 describe('activity queries (AG-025)', () => {

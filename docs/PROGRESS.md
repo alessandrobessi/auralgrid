@@ -46,6 +46,79 @@ Architecture decisions: [`adr/`](adr/README.md).
 | AG-027 | Dashboard summaries                 | Complete                                                           |
 | AG-028 | MVP verification                    | Automated parts done; manual audio and MVP walkthrough outstanding |
 
+## 2026-11-28 — M07 / AG-029–AG-032
+
+- **Status:**
+  - All four issues are implemented, with their acceptance criteria covered by automated tests.
+  - Exit gate met: statistics match hand-calculated fixtures, and every chart and table follows
+    the same filters.
+- M06 was pushed as `35cbae8`. The M06 manual MVP check (AG-028) is still outstanding.
+
+### Changes
+
+- **AG-029 Analytics service**
+  - `src/lib/core/analytics/statistics.ts` is pure. It computes pooled accuracy, the median
+    response time with its sample count, replays per answer, and no-replay accuracy. Every ratio
+    carries its numerator and denominator, and is null when the denominator is zero.
+  - It also provides the Wilson interval and per-target skill statistics.
+  - `src/lib/server/services/statistics.ts` provides the filters, all from the URL:
+    - **Period:** 7, 30, 90, or 365 days, or all time, in local days of the profile timezone.
+    - **Category, mode, configuration and playback:** configuration is the versioned preset, or
+      "custom".
+  - The filter menus list only values present in the data. All reads run in one transaction.
+- **AG-030 Trend charts**
+  - `TimeChart.svelte` draws dependency-free SVG charts:
+    - answers per day or week;
+    - accuracy, with a 7-day rolling line for daily ranges;
+    - median response time, with sample counts in the tooltip and table.
+  - Gaps mean no data. Long ranges use Monday weeks.
+  - Hover, tap, and keyboard tooltips; the chart is a `slider`, so screen readers announce each
+    value. Every chart has a table view.
+- **AG-031 Confusion matrix**
+  - One category at a time; row percentages or counts; row totals.
+  - Answers never offered show as a dot, unlike a genuine 0. Empty rows show no percentages.
+  - A warning appears when several answer-option sets are mixed.
+- **AG-032 Skill breakdown**
+  - Per structure: answers, accuracy with correct count, a 95% Wilson range, median time (n), and
+    replays per answer.
+  - Sorting: weakest, strongest, or most practised. "Low data" structures (fewer than 10 answers)
+    are listed last.
+  - Category drill-down from the category table.
+- **Bugs found during review and fixed:**
+  - Charts kept a 640 px width inside grid items, so the page scrolled sideways on phones. Fixed
+    with `min-w-0` and a `viewBox`.
+  - Isolated values in long line charts were invisible.
+  - Weekly axis labels overlapped.
+  - The browser test showed that each chart's accessible name contained "period" and collided with
+    the Period filter. The wording was changed.
+- Tests: the integration seeding helper moved to `createScenario` in `tests/integration/helpers.ts`.
+- Docs: ADR 0011; README status; roadmap AG-029–AG-032 ticked.
+
+### Tests executed and actual results (2026-11-28, Node 24.22.3)
+
+| Check                                             | Result                                                                                                                                  |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run verify` (macOS)                          | Exit 0: types 0 errors and 0 warnings, lint clean, format clean, build OK                                                               |
+| Unit tests                                        | 20 files, 214 passed (12 new: hand-calculated summary, Wilson, series, rolling window, weeks, skills, sorting, matrix)                  |
+| Integration tests                                 | 6 files, 68 passed (5 new: local date bounds, every filter with exact metrics, URL parsing, matrix vs an independent SQL count, skills) |
+| Browser tests (macOS, 2 full runs)                | 161 passed, 27 skipped each run (the 6 fresh-server tests run only in desktop Chromium)                                                 |
+| Clean install + full CI in `node:24.22.3` (Linux) | `npm ci` + `verify` (214 + 68) + all four browser projects: 161 passed, 27 skipped                                                      |
+| Mutation checks                                   | Ignoring the configuration filter → 1 integration test fails; UTC instead of local date bounds → 2 fail; both restored                  |
+| Visual review                                     | Statistics with about 3,200 seeded attempts: 30, 90, and 365 days, chord matrix, light and dark, 1280 px and 390 px                     |
+| GitHub CI for M06 (`35cbae8`)                     | Green                                                                                                                                   |
+
+### Known limitations
+
+- Instrument, protocol, and structure filters are not offered yet. There is one instrument and no
+  assessments, so they could not change any result (ADR 0011).
+- The Wilson interval is approximate: answers from one person are not independent. The page says so.
+- Without a configuration filter, the confusion matrix mixes answer-option sets. A warning is shown.
+
+### Next issue
+
+- Maintainer: approve committing and pushing M07, and run the M06 manual MVP check.
+- Then **M08 / AG-033 — Assessment protocols.**
+
 ## 2026-11-28 — M06 / AG-025–AG-028
 
 - **Status:**

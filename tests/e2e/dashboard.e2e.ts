@@ -70,6 +70,8 @@ test.afterAll(async () => {
 });
 
 const grids = ['overall', 'interval', 'scale', 'chord'];
+/** Correct answers per category, recorded by the AG-028 test for later tests (serial mode). */
+let results = { interval: 0, scale: 0, chord: 0 };
 const cell = (page: Page, grid: string, date: string) =>
 	page.getByTestId(`grid-${grid}`).locator(`[data-date="${date}"]`);
 
@@ -130,6 +132,7 @@ test('three completed exercises appear in grids, KPIs, and history, also after a
 	const scale = await completeSession(page, 'major-vs-minor-scales', 'scale-recognition');
 	const chord = await completeSession(page, 'triads', 'chord-recognition');
 	const correct = interval.correct + scale.correct + chord.correct;
+	results = { interval: interval.correct, scale: scale.correct, chord: chord.correct };
 
 	async function checkDashboard() {
 		await page.goto('/');
@@ -178,6 +181,81 @@ test('three completed exercises appear in grids, KPIs, and history, also after a
 	await page.getByTestId('history-table').locator(`[data-session-id="${scale.id}"] a`).click();
 	await expect(page).toHaveURL(`/sessions/${scale.id}`);
 	await expect(page.getByTestId('summary-score')).toHaveText(`${scale.correct} / 10`);
+	expect(errors).toEqual([]);
+});
+
+test('statistics match the recorded answers and respect every filter (M07, E2E-09)', async ({
+	page
+}) => {
+	const errors = trackErrors(page);
+	const total = results.interval + results.scale + results.chord;
+	const percent = (correct: number, attempts: number, digits = 1) =>
+		`${((correct / attempts) * 100).toFixed(digits)}%`;
+
+	await page.goto('/statistics');
+	await page.waitForLoadState('networkidle');
+	await expect(page.getByTestId('stat-attempts')).toHaveText('30');
+	await expect(page.getByTestId('stat-accuracy')).toHaveText(percent(total, 30));
+	// The silent engine plays once and the tests never replay.
+	await expect(page.getByTestId('stat-replays')).toHaveText('0.00');
+	await expect(page.getByTestId('stat-no-replay')).toHaveText(percent(total, 30));
+	for (const [category, correct] of Object.entries(results)) {
+		const row = page.getByTestId('category-table').locator(`[data-category="${category}"]`);
+		await expect(row.locator('td').nth(0)).toHaveText('10');
+		await expect(row.locator('td').nth(1)).toHaveText(percent(correct, 10, 0));
+	}
+	await expect(page.getByTestId('confusion-choose')).toBeVisible();
+
+	// Today's bar holds every answer; the keyboard reads it out.
+	const volume = page.getByTestId('chart-volume').getByRole('slider');
+	await volume.focus();
+	await page.keyboard.press('End');
+	await expect(volume).toHaveAttribute('aria-valuetext', /Answers: 30\b/);
+	await expect(page.getByTestId('chart-volume-tooltip')).toContainText('30');
+
+	// Category drill-down: chord statistics, skills, and the confusion matrix agree.
+	await page.getByTestId('category-table').getByRole('link', { name: 'Chords' }).click();
+	await expect(page).toHaveURL(/category=chord/);
+	await expect(page.getByTestId('stat-attempts')).toHaveText('10');
+	await expect(page.getByTestId('stat-accuracy')).toHaveText(percent(results.chord, 10));
+	const skillAnswers = await page
+		.getByTestId('skills-table')
+		.locator('tbody tr td:first-of-type')
+		.allInnerTexts();
+	expect(skillAnswers.map(Number).reduce((a, b) => a + b, 0)).toBe(10);
+
+	await page.getByRole('link', { name: 'Counts' }).click();
+	await expect(page).toHaveURL(/matrix=counts/);
+	const counts = await page
+		.getByTestId('confusion-table')
+		.locator('td[data-count]')
+		.evaluateAll((cells) => cells.map((cell) => Number(cell.getAttribute('data-count'))));
+	expect(counts.reduce((a, b) => a + b, 0)).toBe(10);
+	const diagonal = await page
+		.getByTestId('confusion-table')
+		.locator('tbody tr')
+		.evaluateAll((rows) =>
+			rows.map((row) => {
+				const target = row.getAttribute('data-target');
+				return Number(
+					row.querySelector(`td[data-selected="${target}"]`)?.getAttribute('data-count') ?? 0
+				);
+			})
+		);
+	expect(diagonal.reduce((a, b) => a + b, 0)).toBe(results.chord);
+
+	// A filter that matches nothing says so instead of showing zeros.
+	await page.goto('/statistics?mode=assessment');
+	await expect(page.getByTestId('statistics-empty')).toHaveText(/No answers match these filters/);
+	await expect(page.getByTestId('stat-accuracy')).toHaveCount(0);
+
+	// Filters from the form: one configuration, then a period.
+	await page.goto('/statistics');
+	await page.getByLabel('Configuration').selectOption({ label: 'Triads (v1)' });
+	await page.locator('select[name="range"]').selectOption('7d');
+	await page.getByRole('button', { name: 'Apply filters' }).click();
+	await expect(page).toHaveURL(/configuration=triads%401/);
+	await expect(page.getByTestId('stat-attempts')).toHaveText('10');
 	expect(errors).toEqual([]);
 });
 

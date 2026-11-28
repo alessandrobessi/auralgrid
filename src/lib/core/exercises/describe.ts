@@ -7,7 +7,7 @@
 
 import { midiToNoteName } from '../music/midi.js';
 import { getPreset } from './presets.js';
-import { getExercise } from './registry.js';
+import { getExercise, listExercises } from './registry.js';
 import type { ExerciseConfig } from './types.js';
 
 export interface ConfigLine {
@@ -52,4 +52,19 @@ export function describeConfig(config: ExerciseConfig): ConfigLine[] {
 		},
 		{ label: 'Mode', value: config.mode[0].toUpperCase() + config.mode.slice(1) }
 	];
+}
+
+/** Display label of a structure ID in a category; unknown IDs are shown as stored. */
+export function structureLabel(category: string, id: string): string {
+	const exercise = listExercises().find((e) => e.category === category);
+	return exercise?.structures.find((s) => s.id === id)?.label ?? id;
+}
+
+/** Catalog order of a category's structures. */
+export function structureOrder(category: string): string[] {
+	return (
+		listExercises()
+			.find((e) => e.category === category)
+			?.structures.map((s) => s.id) ?? []
+	);
 }

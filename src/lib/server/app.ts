@@ -18,6 +18,7 @@ import {
 } from './db/connection.js';
 import { log } from './log.js';
 import { createActivityService, type ActivityService } from './services/activity.js';
+import { createStatisticsService, type StatisticsService } from './services/statistics.js';
 import { createHistoryService, type HistoryService } from './services/history.js';
 import { createSettingsService, type SettingsService } from './services/settings.js';
 import { createTrainingService, type TrainingService } from './services/training.js';
@@ -29,6 +30,7 @@ interface AppState {
 	history: HistoryService;
 	settings: SettingsService;
 	activity: ActivityService;
+	statistics: StatisticsService;
 }
 
 let state: AppState | undefined;
@@ -64,7 +66,8 @@ export function initializeApp(): AppState {
 			training: createTrainingService({ db }),
 			history: createHistoryService({ db }),
 			settings: createSettingsService({ db }),
-			activity: createActivityService({ db })
+			activity: createActivityService({ db }),
+			statistics: createStatisticsService({ db })
 		};
 		log('info', 'Database ready', { path: DATABASE_PATH });
 		return state;

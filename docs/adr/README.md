@@ -15,5 +15,6 @@ immutable once accepted; a changed decision gets a new record that supersedes th
 | [0008](0008-training-workflow-implementation.md)        | Training workflow implementation decisions     | Accepted |
 | [0009](0009-persistence-hardening-time-and-settings.md) | Persistence hardening, time, history, settings | Accepted |
 | [0010](0010-activity-grids-and-dashboard.md)            | Activity grids and dashboard                   | Accepted |
+| [0011](0011-descriptive-statistics.md)                  | Descriptive statistics                         | Accepted |
 
 Template: Context → Decision → Consequences, with a date and status.

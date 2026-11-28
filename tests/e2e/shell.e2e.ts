@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 const routes = [
 	{ path: '/', heading: 'Overview', nav: 'Overview', notice: false },
 	{ path: '/train', heading: 'Train', nav: 'Train', notice: false },
-	{ path: '/statistics', heading: 'Statistics', nav: 'Statistics', notice: true },
+	{ path: '/statistics', heading: 'Statistics', nav: 'Statistics', notice: false },
 	{ path: '/history', heading: 'History', nav: 'History', notice: false },
 	{ path: '/library', heading: 'Library', nav: 'Library', notice: true },
 	{ path: '/settings', heading: 'Settings', nav: 'Settings', notice: true }
@@ -45,7 +45,7 @@ test('server-rendered HTML contains the page content before hydration', async ({
 	const response = await request.get('/statistics');
 	expect(response.status()).toBe(200);
 	const html = await response.text();
-	expect(html).toContain('Statistics are not available yet');
+	expect(html).toContain('scored answers only');
 	expect(html).toContain('aria-current="page"');
 });
 
