@@ -20,7 +20,12 @@ try {
 	sqlite.pragma('foreign_keys = ON');
 	sqlite.pragma('busy_timeout = 5000');
 	sqlite.pragma('journal_mode = WAL');
+	// Table rebuilds need foreign keys off; checked before enforcement resumes (ADR 0017).
+	sqlite.pragma('foreign_keys = OFF');
 	migrate(drizzle(sqlite), { migrationsFolder: resolve('drizzle') });
+	const violations = sqlite.pragma('foreign_key_check');
+	sqlite.pragma('foreign_keys = ON');
+	if (violations.length > 0) throw new Error(`${violations.length} foreign-key violations`);
 	console.log(`Database is up to date: ${file}`);
 } catch (error) {
 	console.error(

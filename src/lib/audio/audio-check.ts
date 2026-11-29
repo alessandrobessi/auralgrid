@@ -9,10 +9,12 @@ import { CHORDS, SCALES, INTERVALS } from '#lib/core/music/catalog.js';
 import {
 	chordPattern,
 	intervalPattern,
+	progressionPattern,
 	scalePattern,
 	sequentialPattern,
 	type AudioPattern
 } from '#lib/core/music/patterns.js';
+import { getProgression, voiceProgression } from '#lib/core/music/progressions.js';
 import { AUDIO_LIMITS, clickScore, levelDb, peak, toDb, type Rendered } from './analysis.js';
 
 export type Renderer = (pattern: AudioPattern, volume?: number) => Promise<Rendered>;
@@ -67,6 +69,13 @@ export const AUDIO_CASES: { id: string; label: string; pattern: AudioPattern }[]
 		id: 'chord-high',
 		label: 'Major seventh chord, high (B4)',
 		pattern: chordPattern(71, chord('maj7'))
+	},
+	{
+		id: 'progression',
+		label: 'Progression I–V–vi–IV in C (bass and three voices)',
+		pattern: progressionPattern(
+			voiceProgression(getProgression('I-V-vi-IV')!).map((chord) => chord.map((o) => 60 + o))
+		)
 	},
 	{
 		id: 'arpeggio',

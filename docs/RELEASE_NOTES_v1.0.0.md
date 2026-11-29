@@ -1,4 +1,4 @@
-# AuralGrid v1.0.0 — release notes (candidate rc.1)
+# AuralGrid v1.0.0 — release notes (candidate rc.2)
 
 **Status: release candidate.** Not tagged and not published. The release stays a candidate until
 the open gates below pass and the maintainer approves it (roadmap AG-054).
@@ -7,8 +7,9 @@ the open gates below pass and the maintainer approves it (roadmap AG-054).
 
 A self-hosted, single-user ear-training laboratory:
 
-- **Exercises:** interval, scale, and chord recognition. Chords can be played together or as
-  arpeggios.
+- **Exercises:** interval, scale, chord, and chord progression recognition. Chords can be played
+  together or as arpeggios; progressions are voice-led block chords answered as Roman numerals
+  (added in rc.2 at the maintainer's request, ADR 0017).
 - **Training modes:** adaptive practice with explained choices, and weekly standardized
   assessments.
 - **Insight:** activity grids, statistics, mastery states with their evidence, and internal grades.

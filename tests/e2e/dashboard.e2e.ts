@@ -63,13 +63,20 @@ test.skip(
 );
 test.use({ baseURL: BASE });
 
-test.beforeAll(startServer);
-test.afterAll(async () => {
+// Only the project that runs these tests starts the server: workers of skipped projects must not
+// start (or stop) a server on the same port.
+const runsHere = (projectName: string, isMobile: boolean) =>
+	projectName === 'chromium' && !isMobile;
+test.beforeAll(async ({ isMobile }, testInfo) => {
+	if (runsHere(testInfo.project.name, isMobile)) await startServer();
+});
+test.afterAll(async ({ isMobile }, testInfo) => {
+	if (!runsHere(testInfo.project.name, isMobile)) return;
 	await stopServer();
 	rmSync(dir, { recursive: true, force: true });
 });
 
-const grids = ['overall', 'interval', 'scale', 'chord'];
+const grids = ['overall', 'interval', 'scale', 'chord', 'progression'];
 /** Correct answers per category, recorded by the AG-028 test for later tests (serial mode). */
 let results = { interval: 0, scale: 0, chord: 0 };
 const cell = (page: Page, grid: string, date: string) =>
@@ -486,7 +493,7 @@ test('progress shows skill states with evidence, internal grades, and practice l
 	const errors = trackErrors(page);
 	await useSilentAudio(page);
 	await page.goto('/');
-	await page.getByRole('link', { name: 'Progress' }).click();
+	await page.getByRole('link', { name: 'Progress', exact: true }).click();
 	await expect(page).toHaveURL(/\/progress$/);
 	await expect(page.getByRole('heading', { level: 1, name: 'Progress' })).toBeVisible();
 	await expect(page.getByTestId('progress-disclaimer')).toContainText('not music qualifications');

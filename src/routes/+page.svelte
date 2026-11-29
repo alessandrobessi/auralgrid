@@ -23,7 +23,8 @@
 	const categoryLabels: Record<Category, string> = {
 		interval: 'Intervals',
 		scale: 'Scales',
-		chord: 'Chords'
+		chord: 'Chords',
+		progression: 'Progressions'
 	};
 	const categories = Object.keys(categoryLabels) as Category[];
 	const empty: Counts = { attempts: 0, correct: 0 };

@@ -27,7 +27,8 @@
 	const categoryLabels: Record<Category, string> = {
 		interval: 'Intervals',
 		scale: 'Scales',
-		chord: 'Chords'
+		chord: 'Chords',
+		progression: 'Progressions'
 	};
 	const sortLabels: Record<SkillSort, string> = {
 		weakest: 'Weakest first',

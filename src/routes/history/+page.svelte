@@ -24,7 +24,8 @@
 	const categories = [
 		{ id: 'interval', label: 'Intervals' },
 		{ id: 'scale', label: 'Scales' },
-		{ id: 'chord', label: 'Chords' }
+		{ id: 'chord', label: 'Chords' },
+		{ id: 'progression', label: 'Progressions' }
 	];
 
 	const newerQuery = $derived(pageQuery(history.page - 1));

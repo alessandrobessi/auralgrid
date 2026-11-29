@@ -108,7 +108,11 @@ describe('migrations', () => {
 			const file = join(dir, 'old.sqlite');
 			const old = openDatabase(file);
 			migrateDatabase(old.db, oldMigrations);
-			syncExerciseDefinitions(old.db, seedsFromRegistry());
+			// Only the exercises that existed with the old schema (progressions came with migration 0004).
+			syncExerciseDefinitions(
+				old.db,
+				seedsFromRegistry().filter((e) => e.category !== 'progression')
+			);
 			const userId = ensureLocalProfile(old.db, { timezone: 'Europe/Rome', now: 1 });
 			// Raw SQL: the current Drizzle schema has columns the old database does not.
 			old.sqlite
@@ -153,7 +157,11 @@ describe('migrations', () => {
 				const file = join(dir, 'old.sqlite');
 				const old = openDatabase(file);
 				migrateDatabase(old.db, oldMigrations);
-				syncExerciseDefinitions(old.db, seedsFromRegistry());
+				// Only the exercises that existed with the old schema (progressions came with migration 0004).
+				syncExerciseDefinitions(
+					old.db,
+					seedsFromRegistry().filter((e) => e.category !== 'progression')
+				);
 				const userId = ensureLocalProfile(old.db, { timezone: 'Europe/Rome', now: 1 });
 				// Raw SQL with the columns every version has.
 				old.sqlite.exec(

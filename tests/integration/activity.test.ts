@@ -36,7 +36,8 @@ describe('activity queries (AG-025)', () => {
 			byCategory: {
 				interval: { attempts: 0, correct: 0 },
 				scale: { attempts: 0, correct: 0 },
-				chord: { attempts: 0, correct: 0 }
+				chord: { attempts: 0, correct: 0 },
+				progression: { attempts: 0, correct: 0 }
 			},
 			activeDays: 0,
 			sessions: 0,
@@ -84,7 +85,8 @@ describe('activity queries (AG-025)', () => {
 			byCategory: {
 				interval: { attempts: 3, correct: 2 },
 				scale: { attempts: 0, correct: 0 },
-				chord: { attempts: 2, correct: 0 }
+				chord: { attempts: 2, correct: 0 },
+				progression: { attempts: 0, correct: 0 }
 			},
 			sessions: 2,
 			practiceMs: 180_000
@@ -100,7 +102,8 @@ describe('activity queries (AG-025)', () => {
 			byCategory: {
 				interval: { attempts: 3, correct: 2 },
 				scale: { attempts: 1, correct: 1 },
-				chord: { attempts: 2, correct: 0 }
+				chord: { attempts: 2, correct: 0 },
+				progression: { attempts: 0, correct: 0 }
 			},
 			activeDays: 2,
 			sessions: 4,

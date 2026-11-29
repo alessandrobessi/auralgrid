@@ -21,5 +21,6 @@ immutable once accepted; a changed decision gets a new record that supersedes th
 | [0014](0014-mastery-grades-and-arpeggios.md)            | Mastery states, internal grades, and chord arpeggios                  | Accepted |
 | [0015](0015-audio-quality-accessibility-performance.md) | Audio quality checks, accessibility checks, and performance benchmark | Accepted |
 | [0016](0016-deployment-backup-and-release.md)           | Deployment, backup and restore, and release candidate                 | Accepted |
+| [0017](0017-chord-progressions.md)                      | Chord progression recognition (scope revision)                        | Accepted |
 
 Template: Context → Decision → Consequences, with a date and status.

@@ -8,7 +8,7 @@
 import type { Rng } from '../random.js';
 import type { AudioPattern, InstrumentId } from '../music/patterns.js';
 
-export const CATEGORIES = ['interval', 'scale', 'chord'] as const;
+export const CATEGORIES = ['interval', 'scale', 'chord', 'progression'] as const;
 export type Category = (typeof CATEGORIES)[number];
 export type TrainingMode = 'practice' | 'assessment' | 'adaptive';
 export type StructureId = string;
@@ -16,6 +16,7 @@ export type StructureId = string;
 export type IntervalPlaybackSetting = 'ascending' | 'descending' | 'harmonic' | 'mixed';
 export type ScalePlaybackSetting = 'ascending' | 'descending' | 'both' | 'mixed';
 export type ChordPlaybackSetting = 'harmonic' | 'arpeggio-up' | 'arpeggio-down' | 'mixed';
+export type ProgressionPlaybackSetting = 'block';
 
 export const QUESTION_COUNT_CHOICES = [10, 20, 50, null] as const;
 export type QuestionCount = (typeof QUESTION_COUNT_CHOICES)[number];
@@ -57,7 +58,11 @@ export type IntervalConfig = CommonConfig & {
 };
 export type ScaleConfig = CommonConfig & { category: 'scale'; playback: ScalePlaybackSetting };
 export type ChordConfig = CommonConfig & { category: 'chord'; playback: ChordPlaybackSetting };
-export type ExerciseConfig = IntervalConfig | ScaleConfig | ChordConfig;
+export type ProgressionConfig = CommonConfig & {
+	category: 'progression';
+	playback: ProgressionPlaybackSetting;
+};
+export type ExerciseConfig = IntervalConfig | ScaleConfig | ChordConfig | ProgressionConfig;
 
 export interface AnswerOption {
 	id: StructureId;

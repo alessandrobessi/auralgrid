@@ -40,6 +40,11 @@ export const exerciseConfigSchema = z.discriminatedUnion('category', [
 		...common,
 		category: z.literal('chord'),
 		playback: z.enum(['harmonic', 'arpeggio-up', 'arpeggio-down', 'mixed'])
+	}),
+	z.strictObject({
+		...common,
+		category: z.literal('progression'),
+		playback: z.enum(['block'])
 	})
 ]);
 

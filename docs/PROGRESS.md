@@ -46,6 +46,59 @@ Architecture decisions: [`adr/`](adr/README.md).
 | AG-027 | Dashboard summaries                 | Complete                                                           |
 | AG-028 | MVP verification                    | Automated parts done; manual audio and MVP walkthrough outstanding |
 
+## 2026-11-29 — Scope revision: chord progression recognition (ADR 0017)
+
+- **Status:** implemented and tested locally; not committed.
+- **Why:** the maintainer asked for chord progression ear training, which the roadmap had placed
+  in v1.3. It is brought forward as a recorded scope revision (ADR 0017, roadmap §15 annotated).
+- M12 was pushed as `3e0dd47`.
+
+### Changes
+
+- **Theory** (`progressions.ts`):
+  - Ten diatonic progressions, six major and four minor, named by Roman numerals.
+  - A deterministic voice-leading routine: bass root at least a fourth below; three upper voices
+    with minimal movement, none leaping more than a fourth; all within range.
+- **Exercise** `progression-recognition`:
+  - A new `progression` category with block-chord playback; the range is the range of keys.
+  - Three presets: major-key, pop, minor-key.
+  - The explanation names the key mode.
+- **Database:** migration `0004` widens the category CHECK constraints (a table rebuild).
+  Migrations now run with foreign keys off and must pass `foreign_key_check` (connection and
+  `db:migrate`).
+- **UI:**
+  - A fifth dashboard grid, and the progression category in History, Statistics, and the Library
+    filters.
+  - Library entries spell the chords in the chosen key and play the voiced progression.
+- **Audio check:** a progression case was added (12 cases).
+- **Test fix:** the fresh-server browser tests started the server in every project's worker,
+  even when that project skipped them, so two projects could race for port 4183. They now start
+  only where the tests run, which may explain the earlier one-off flakes. The "Progress" link
+  test now matches the name exactly ("Chord progressions" also contains "Progress").
+- **Docs:** ADR 0017; README; CHANGELOG (`1.0.0-rc.2`); release notes; roadmap §15 annotated.
+
+### Tests executed and actual results (2026-11-29, Node 24.22.3)
+
+| Check                                                                                 | Result                                                                                                                                                                                                                                                                                                   |
+| ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run verify` (macOS)                                                              | Exit 0: types, lint, format, build OK; **266 unit, 92 integration** tests passed                                                                                                                                                                                                                         |
+| New unit tests                                                                        | Every progression spelled per diatonic harmony (in C); voicings in range, bass at least a fourth below, no voice leaps more than a fourth, deterministic; generated questions valid and playable; configuration validation; explanation; snapshot pinned to version 1.0.0 (existing snapshots unchanged) |
+| New integration tests                                                                 | Progression practice reaches activity (`byCategory.progression`), statistics and its own confusion matrix, adaptive sessions, and the CSV export; upgrades from every earlier schema through `0004`                                                                                                      |
+| Browser tests on macOS (training, dashboard, shell, accessibility; all four projects) | 148 passed, 72 skipped, 0 failed; library progression and audio check (12 of 12) passed in all four browsers                                                                                                                                                                                             |
+| Clean install + full CI in `node:24.22.3` (Linux)                                     | `npm ci` + `verify` (266 + 92) + all four browser projects: **227 passed, 81 skipped, 0 failed, 0 flaky**                                                                                                                                                                                                |
+
+### Known limitations
+
+- No progression assessment protocol or grade requirement yet (would need new versions).
+- No key context is played before a question. Rotations of the same loop are confusable on
+  purpose, and the statistics show it.
+- Unchanged: the licence decision and the manual gates are open.
+
+### Next issue
+
+- Maintainer: listen to the progressions in the Library and in a session, then approve
+  committing and pushing.
+
 ## 2026-11-29 — M12 / AG-050–AG-054
 
 - **Status:**
@@ -105,7 +158,7 @@ Architecture decisions: [`adr/`](adr/README.md).
 ### Next issue
 
 - Maintainer:
-  1. Approve committing and pushing M12.
+  1. ~~Approve committing and pushing M12~~ (pushed as `3e0dd47`).
   2. Decide on the licence: MIT is proposed; with approval, add `LICENSE` and update the README.
   3. Run the manual gates. After a reboot or restarting `coreaudiod`, the macOS browser tests can
      also be re-run.

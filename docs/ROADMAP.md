@@ -1066,7 +1066,7 @@ Progress log template:
 |---|---|
 | v1.1 | Chord inversions, extended chords, voicing exercises, improved instrument timbres |
 | v1.2 | Scale degrees, tonal context, functional ear training, cadence recognition |
-| v1.3 | Harmonic progressions and Roman numerals; controlled key and voice-leading generation |
+| v1.3 | Harmonic progressions and Roman numerals; controlled key and voice-leading generation. **Partly brought forward** by the maintainer (ADR 0017): diatonic progression recognition with voice-led block chords is implemented; assessments, grades, sevenths, and functional exercises remain here |
 | v1.4 | Melody and bass-line recognition/transcription; piano keyboard and bass fretboard input |
 | v1.5 | Pitch discrimination, microtonal differences, microphone input, pitch detection |
 | v1.6 | MIDI keyboard input, rhythm recognition/reproduction |

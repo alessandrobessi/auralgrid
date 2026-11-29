@@ -34,7 +34,9 @@ export const exerciseDefinitions = sqliteTable(
 		currentVersion: text('current_version').notNull(),
 		active: integer('active', { mode: 'boolean' }).notNull()
 	},
-	(t) => [check('exercise_category', sql`${t.category} in ('interval', 'scale', 'chord')`)]
+	(t) => [
+		check('exercise_category', sql`${t.category} in ('interval', 'scale', 'chord', 'progression')`)
+	]
 );
 
 /**
@@ -51,7 +53,9 @@ export const assessmentProtocols = sqliteTable(
 		blueprintJson: text('blueprint_json').notNull(),
 		createdAt: integer('created_at').notNull()
 	},
-	(t) => [check('protocol_category', sql`${t.category} in ('interval', 'scale', 'chord')`)]
+	(t) => [
+		check('protocol_category', sql`${t.category} in ('interval', 'scale', 'chord', 'progression')`)
+	]
 );
 
 export const sessions = sqliteTable(

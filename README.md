@@ -13,7 +13,7 @@
 </p>
 
 AuralGrid is a self-hosted ear-training laboratory. It generates listening exercises for
-intervals, scales, and chords; records every answer in a local database; and turns that history
+intervals, scales, chords, and chord progressions; records every answer in a local database; and turns that history
 into activity grids, statistics, and comparable weekly assessments. No subscription, external
 API, or AI service is needed, and your training data never leaves your server.
 
@@ -23,8 +23,9 @@ API, or AI service is needed, and your training data never leaves your server.
 
 ## Features
 
-- **Three exercises:** interval, scale, and chord recognition (chords together or as arpeggios)
-  with presets or custom answer pools, playback modes, register, tempo, and session length. Audio is synthesized in the
+- **Four exercises:** interval, scale, chord (together or as arpeggios), and chord progression
+  recognition (Roman numerals, voice-led block chords in any key), with presets or custom answer
+  pools, playback modes, register, tempo, and session length. Audio is synthesized in the
   browser; every question can be replayed exactly as it was asked.
 - **Every answer counts:** answers are saved immediately, sessions resume after a reload or a
   restart, and refreshing or double-clicking never creates a duplicate answer.
@@ -294,7 +295,7 @@ Modules are imported through the `#lib/*` subpath import (SvelteKit 3 replaced `
 - **Audio** is synthesized in the browser with Tone.js, behind a small engine interface (ADR 0004,
   0006). An offline audio check measures the same chain (ADR 0015).
 
-All 16 architecture decisions are in [`docs/adr/`](docs/adr/README.md). The full specification and
+All 17 architecture decisions are in [`docs/adr/`](docs/adr/README.md). The full specification and
 plan are in [`docs/ROADMAP.md`](docs/ROADMAP.md); progress, test results, and limitations per
 milestone are in [`docs/PROGRESS.md`](docs/PROGRESS.md).
 

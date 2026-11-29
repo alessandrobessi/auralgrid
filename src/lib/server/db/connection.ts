@@ -6,7 +6,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import Database from 'better-sqlite3';
-import { asc, eq } from 'drizzle-orm';
+import { asc, eq, sql } from 'drizzle-orm';
 import { drizzle, type BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import * as schema from './schema.js';
@@ -36,14 +36,30 @@ export function openDatabase(file: string): DatabaseHandle {
 	return { db, sqlite, close: () => sqlite.close() };
 }
 
-/** Applies pending migrations. Safe to run repeatedly; never drops or resets data. */
+/**
+ * Applies pending migrations. Safe to run repeatedly; never drops or resets data.
+ *
+ * Some migrations rebuild a table (SQLite cannot alter a CHECK constraint in place). SQLite's
+ * documented procedure needs foreign-key enforcement off during the rebuild, which cannot be
+ * switched inside the migration transaction, so it is switched here, around the migration, and
+ * the database is checked for foreign-key violations before enforcement resumes (ADR 0017).
+ */
 export function migrateDatabase(db: AppDatabase, migrationsDir = DEFAULT_MIGRATIONS_DIR): void {
-	migrate(db, { migrationsFolder: resolve(migrationsDir) });
+	db.run(sql`PRAGMA foreign_keys = OFF`);
+	try {
+		migrate(db, { migrationsFolder: resolve(migrationsDir) });
+		const violations = db.all(sql`PRAGMA foreign_key_check`);
+		if (violations.length > 0) {
+			throw new Error(`Migration left ${violations.length} foreign-key violations`);
+		}
+	} finally {
+		db.run(sql`PRAGMA foreign_keys = ON`);
+	}
 }
 
 export interface ExerciseSeed {
 	id: string;
-	category: 'interval' | 'scale' | 'chord';
+	category: 'interval' | 'scale' | 'chord' | 'progression';
 	name: string;
 	version: string;
 }

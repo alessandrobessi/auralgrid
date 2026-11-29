@@ -221,6 +221,31 @@ export function chordPattern(
 	}
 }
 
+/**
+ * A chord progression: each chord (bass plus upper voices, absolute MIDI notes) sounds together
+ * for `PROGRESSION_CHORD_BEATS` beats, with a short gap before the next chord.
+ */
+export const PROGRESSION_CHORD_BEATS = 2;
+
+export function progressionPattern(
+	chords: readonly (readonly number[])[],
+	options: PatternOptions = {}
+): AudioPattern {
+	const { beatMs, instrument, velocity } = resolveOptions(options);
+	if (chords.length === 0) throw new RangeError('A progression needs at least one chord');
+	chords.forEach((chord) => chord.forEach((note) => assertMidiNote(note)));
+	const chordMs = beatMs * PROGRESSION_CHORD_BEATS;
+	return finish(
+		instrument,
+		chords.map((notes, index) => ({
+			midiNotes: [...notes],
+			startMs: Math.round(index * chordMs),
+			durationMs: Math.round(chordMs * MELODIC_NOTE_LENGTH),
+			velocity
+		}))
+	);
+}
+
 /** Returns every structural problem with a pattern; an empty list means it is valid. */
 export function validatePattern(pattern: AudioPattern): string[] {
 	const problems: string[] = [];

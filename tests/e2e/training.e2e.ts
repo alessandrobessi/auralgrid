@@ -179,3 +179,19 @@ test('chord arpeggios can be chosen, played, and are recorded in the session (AG
 	await expect(page.getByText('Arpeggio down').first()).toBeVisible();
 	expect(errors).toEqual([]);
 });
+
+test('a chord progression session can be set up, answered, and summarised (ADR 0017)', async ({
+	page
+}) => {
+	const errors = trackErrors(page);
+	await startSession(page, 'pop-progressions', '10', 'progression-recognition');
+	await expect(page.getByText('Which progression do you hear?')).toBeVisible();
+	await expect(answers(page)).toHaveText([/I–V–vi–IV/, /I–vi–IV–V/, /I–IV–I–V/, /vi–IV–I–V/]);
+	await answerCurrent(page, 3);
+	await expect(page.getByTestId('feedback')).toContainText(/major key/);
+	await page.getByRole('button', { name: 'Finish' }).click();
+	await expect(page.getByTestId('session-status')).toHaveText('Incomplete');
+	await page.goto('/history?category=progression');
+	await expect(page.getByTestId('history-table')).toContainText('Chord progressions');
+	expect(errors).toEqual([]);
+});

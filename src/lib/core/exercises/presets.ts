@@ -11,6 +11,7 @@ import { DEFAULT_TEMPO_BPM } from '../music/patterns.js';
 import { INTERVAL_IDS } from '../music/catalog.js';
 import { CHORD_EXERCISE_ID } from './chord.js';
 import { INTERVAL_EXERCISE_ID } from './interval.js';
+import { PROGRESSION_EXERCISE_ID } from './progression.js';
 import { SCALE_EXERCISE_ID } from './scale.js';
 import { getExercise } from './registry.js';
 import type { ExerciseConfig, QuestionCount, StructureId } from './types.js';
@@ -106,6 +107,33 @@ export const PRESETS: readonly Preset[] = [
 		description: 'Major, minor, dominant, half-diminished, diminished, and minor-major sevenths.',
 		answerPool: ['maj7', 'min7', 'dom7', 'half-dim7', 'dim7', 'min-maj7'],
 		playback: 'harmonic'
+	},
+	{
+		id: 'major-progressions',
+		version: 1,
+		exerciseId: PROGRESSION_EXERCISE_ID,
+		name: 'Major-key progressions',
+		description: 'I–IV–V–I, I–V–vi–IV, I–vi–IV–V, and ii–V–I.',
+		answerPool: ['I-IV-V-I', 'I-V-vi-IV', 'I-vi-IV-V', 'ii-V-I'],
+		playback: 'block'
+	},
+	{
+		id: 'pop-progressions',
+		version: 1,
+		exerciseId: PROGRESSION_EXERCISE_ID,
+		name: 'Pop progressions',
+		description: 'Four loops built from the same chords: I, IV, V, and vi.',
+		answerPool: ['I-V-vi-IV', 'I-vi-IV-V', 'I-IV-I-V', 'vi-IV-I-V'],
+		playback: 'block'
+	},
+	{
+		id: 'minor-progressions',
+		version: 1,
+		exerciseId: PROGRESSION_EXERCISE_ID,
+		name: 'Minor-key progressions',
+		description: 'i–iv–V–i, i–VI–III–VII, i–VII–VI–V (Andalusian), and i–iv–VII–III.',
+		answerPool: ['i-iv-V-i', 'i-VI-III-VII', 'i-VII-VI-V', 'i-iv-VII-III'],
+		playback: 'block'
 	}
 ];
 

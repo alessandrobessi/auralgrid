@@ -22,7 +22,10 @@ describe('presets', () => {
 			'modes',
 			'major-vs-minor-chords',
 			'triads',
-			'seventh-chords'
+			'seventh-chords',
+			'major-progressions',
+			'pop-progressions',
+			'minor-progressions'
 		]);
 	});
 

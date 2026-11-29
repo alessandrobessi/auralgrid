@@ -8,6 +8,7 @@
 import { validateCommonConfig, type ValidationOptions } from './common.js';
 import { chordExercise } from './chord.js';
 import { intervalExercise } from './interval.js';
+import { progressionExercise } from './progression.js';
 import { scaleExercise } from './scale.js';
 import type { ExerciseConfig, ExerciseDefinition, GenerationContext } from './types.js';
 
@@ -16,7 +17,8 @@ import type { ExerciseConfig, ExerciseDefinition, GenerationContext } from './ty
 const definitions = [
 	intervalExercise,
 	scaleExercise,
-	chordExercise
+	chordExercise,
+	progressionExercise
 ] as unknown as readonly ExerciseDefinition[];
 
 export function listExercises(): readonly ExerciseDefinition[] {

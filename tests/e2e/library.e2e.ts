@@ -125,7 +125,7 @@ test('the audio check measures the real synth chain without clipping, clicks, or
 		.locator('[data-case][data-pass="false"]')
 		.evaluateAll((items) => items.map((item) => item.textContent?.replace(/\s+/g, ' ')));
 	expect(failed).toEqual([]);
-	await expect(summary).toHaveText('11 of 11 checks passed');
+	await expect(summary).toHaveText('12 of 12 checks passed');
 	expect(errors).toEqual([]);
 	expect(sideEffects).toEqual([]);
 });
@@ -168,6 +168,29 @@ test('every structure has an explanation, notes from the root, and playback; fil
 	await expect(page.getByTestId('playback-status')).toContainText('Dominant seventh (arpeggio up)');
 	await page.getByRole('button', { name: 'Stop' }).click();
 	await expect(page.getByTestId('playback-status')).toHaveText(/Ready · 160 BPM/);
+	expect(errors).toEqual([]);
+	expect(sideEffects).toEqual([]);
+});
+
+test('lists every progression with its chords in the chosen key and plays it (ADR 0017)', async ({
+	page
+}) => {
+	const { errors, sideEffects } = watch(page);
+	const status = await open(page);
+	await page.getByRole('button', { name: 'Progressions', exact: true }).click();
+	await expect(page.getByTestId('progression')).toHaveCount(10);
+	await expect(page.getByTestId('chord')).toHaveCount(0);
+	const pop = page.getByTestId('progression').filter({ hasText: 'I–V–vi–IV' }).first();
+	await expect(pop).toContainText('In C major: C – G – Am – F');
+	await page.getByLabel('Root note').selectOption({ label: 'A3' });
+	await expect(page.getByTestId('progression').filter({ hasText: 'i–VII–VI–V' })).toContainText(
+		'In A minor: Am – G – F – E'
+	);
+	await page.getByLabel('Search').fill('andalusian');
+	await expect(page.getByTestId('progression')).toHaveCount(1);
+	await page.getByRole('button', { name: 'Play i–VII–VI–V progression' }).click();
+	await expect(status).toHaveText('Playing: i–VII–VI–V progression from A3');
+	await page.getByRole('button', { name: 'Stop' }).click();
 	expect(errors).toEqual([]);
 	expect(sideEffects).toEqual([]);
 });

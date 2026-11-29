@@ -6,6 +6,12 @@
 	import { PreviewPlayer } from '#lib/audio/preview-player.svelte.js';
 	import { CHORDS, INTERVALS, SCALES } from '#lib/core/music/catalog.js';
 	import {
+		PROGRESSIONS,
+		progressionChords,
+		voiceProgression,
+		type ProgressionDefinition
+	} from '#lib/core/music/progressions.js';
+	import {
 		DEFAULT_ROOT_MAX_MIDI,
 		DEFAULT_ROOT_MIN_MIDI,
 		midiToNoteName
@@ -14,6 +20,7 @@
 		DEFAULT_TEMPO_BPM,
 		chordPattern,
 		intervalPattern,
+		progressionPattern,
 		scalePattern,
 		type AudioPattern,
 		type ChordArrangement,
@@ -52,12 +59,13 @@
 	let tempoBpm = $state<number>(DEFAULT_TEMPO_BPM);
 	const timing = $derived({ tempoBpm });
 
-	type Filter = 'all' | 'interval' | 'scale' | 'chord';
+	type Filter = 'all' | 'interval' | 'scale' | 'chord' | 'progression';
 	const filters: { id: Filter; label: string }[] = [
 		{ id: 'all', label: 'All' },
 		{ id: 'interval', label: 'Intervals' },
 		{ id: 'scale', label: 'Scales' },
-		{ id: 'chord', label: 'Chords' }
+		{ id: 'chord', label: 'Chords' },
+		{ id: 'progression', label: 'Progressions' }
 	];
 	let filter = $state<Filter>('all');
 	let query = $state('');
@@ -74,9 +82,31 @@
 	const visibleChords = $derived(
 		filter === 'all' || filter === 'chord' ? CHORDS.filter(matches) : []
 	);
-	const visibleCount = $derived(
-		visibleIntervals.length + visibleScales.length + visibleChords.length
+	const visibleProgressions = $derived(
+		filter === 'all' || filter === 'progression' ? PROGRESSIONS.filter(matches) : []
 	);
+	const visibleCount = $derived(
+		visibleIntervals.length +
+			visibleScales.length +
+			visibleChords.length +
+			visibleProgressions.length
+	);
+
+	/** Chord names of a progression in the selected key, e.g. "C – F – G – C". */
+	const progressionChordNames = (definition: ProgressionDefinition) =>
+		progressionChords(definition)
+			.map(({ degree, quality }) => {
+				const name = midiToNoteName(rootMidi + degree, { octave: false });
+				return quality === 'maj' ? name : quality === 'min' ? `${name}m` : `${name}°`;
+			})
+			.join(' – ');
+
+	function playProgression(definition: ProgressionDefinition) {
+		const voicing = voiceProgression(definition).map((chord) =>
+			chord.map((offset) => rootMidi + offset)
+		);
+		play(progressionPattern(voicing, timing), `${definition.name} progression`);
+	}
 
 	/** Note names from the selected root, e.g. "C4 E4 G4". */
 	const noteNames = (offsets: readonly number[]) =>
@@ -100,7 +130,7 @@
 
 <PageHeader
 	title="Library"
-	description="Listen to every interval, scale, and chord used in the exercises."
+	description="Listen to every interval, scale, chord, and progression used in the exercises."
 />
 
 <p class="text-sm text-muted">
@@ -327,6 +357,46 @@
 							</button>
 						{/each}
 					</div>
+				</li>
+			{/each}
+		</ul>
+	</section>
+{/if}
+
+{#if visibleProgressions.length > 0}
+	<section aria-labelledby="progressions-heading" class="mt-8">
+		<h2 id="progressions-heading" class="text-xl font-semibold">Progressions</h2>
+		<p class="mt-1 text-sm text-muted">
+			Roman numerals name each chord by its place in the key, so a progression sounds the same in
+			every key. Played as block chords with a bass note and smooth voice leading, in the key of the
+			root note above.
+		</p>
+		<ul class="card mt-3 divide-y divide-border">
+			{#each visibleProgressions as progression (progression.id)}
+				<li class="flex flex-wrap items-center justify-between gap-3 p-3" data-testid="progression">
+					<div class="min-w-0">
+						<p class="font-medium">
+							{progression.name}
+							<span class="ml-1 text-sm text-muted">{progression.key} key</span>
+						</p>
+						<p class="text-sm text-muted">{progression.description}</p>
+						<p class="text-xs text-muted">
+							In {midiToNoteName(rootMidi, { octave: false })}{progression.key === 'minor'
+								? ' minor'
+								: ' major'}: <span class="font-mono">{progressionChordNames(progression)}</span>
+							{#if progression.aliases.length > 0}· Also called {progression.aliases.join(
+									', '
+								)}{/if}
+						</p>
+					</div>
+					<button
+						type="button"
+						class="btn btn-secondary"
+						aria-label={`Play ${progression.name} progression`}
+						onclick={() => playProgression(progression)}
+					>
+						Play
+					</button>
 				</li>
 			{/each}
 		</ul>

@@ -102,6 +102,90 @@ exports[`generator version snapshots > interval-recognition output is pinned to 
 }
 `;
 
+exports[`generator version snapshots > progression-recognition output is pinned to its version 1`] = `
+{
+  "catalogVersion": "1.0.0",
+  "question": {
+    "actualPlayback": "block",
+    "audio": {
+      "durationMs": 4680,
+      "events": [
+        {
+          "durationMs": 1080,
+          "midiNotes": [
+            46,
+            58,
+            62,
+            65,
+          ],
+          "startMs": 0,
+          "velocity": 0.8,
+        },
+        {
+          "durationMs": 1080,
+          "midiNotes": [
+            41,
+            57,
+            60,
+            65,
+          ],
+          "startMs": 1200,
+          "velocity": 0.8,
+        },
+        {
+          "durationMs": 1080,
+          "midiNotes": [
+            43,
+            58,
+            62,
+            67,
+          ],
+          "startMs": 2400,
+          "velocity": 0.8,
+        },
+        {
+          "durationMs": 1080,
+          "midiNotes": [
+            51,
+            58,
+            63,
+            67,
+          ],
+          "startMs": 3600,
+          "velocity": 0.8,
+        },
+      ],
+      "instrument": "synth",
+    },
+    "catalogVersion": "1.0.0",
+    "category": "progression",
+    "generatorVersion": "1.0.0",
+    "options": [
+      {
+        "id": "I-IV-V-I",
+        "label": "I–IV–V–I",
+      },
+      {
+        "id": "I-V-vi-IV",
+        "label": "I–V–vi–IV",
+      },
+      {
+        "id": "I-vi-IV-V",
+        "label": "I–vi–IV–V",
+      },
+      {
+        "id": "ii-V-I",
+        "label": "ii–V–I",
+      },
+    ],
+    "prompt": "Which progression do you hear?",
+    "rootMidi": 58,
+    "target": "I-V-vi-IV",
+  },
+  "version": "1.0.0",
+}
+`;
+
 exports[`generator version snapshots > scale-recognition output is pinned to its version 1`] = `
 {
   "catalogVersion": "1.0.0",

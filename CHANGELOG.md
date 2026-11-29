@@ -4,7 +4,32 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/).
 issue (AG) IDs refer to [`docs/ROADMAP.md`](docs/ROADMAP.md); details and test results per
 milestone are in [`docs/PROGRESS.md`](docs/PROGRESS.md).
 
-## [1.0.0-rc.1] — unreleased (release candidate)
+## [1.0.0-rc.2] — unreleased (release candidate)
+
+Scope revision requested by the maintainer (ADR 0017).
+
+### Added
+
+- **Chord progression recognition:**
+  - Ten diatonic progressions in major and minor keys, answered as Roman numerals.
+  - Played as voice-led block chords with a bass note, in a key from the configured range.
+  - Three presets (major-key, pop, minor-key).
+  - Library entries with the chords spelled in the chosen key.
+  - Works in practice and adaptive modes, history, statistics (its own confusion matrix),
+    progress, export, and the audio check.
+- A fifth activity grid on the dashboard, for progressions.
+
+### Changed
+
+- Migration `0004` adds the `progression` category. Migrations now run with foreign keys off
+  and are checked with `foreign_key_check` afterwards (SQLite's procedure for table rebuilds).
+
+### Fixed
+
+- The fresh-server browser tests started a server in every browser project, including skipped
+  ones. Two projects could then race for the same port.
+
+## [1.0.0-rc.1] — superseded by rc.2
 
 Not tagged or published. See [`docs/RELEASE_NOTES_v1.0.0.md`](docs/RELEASE_NOTES_v1.0.0.md) for
 the open release gates.
