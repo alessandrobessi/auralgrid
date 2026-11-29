@@ -30,6 +30,8 @@
 		"bench": "BENCH=1 vitest run --project perf && prettier --write docs/PERFORMANCE.md",
 		"db:generate": "drizzle-kit generate",
 		"db:migrate": "node scripts/db-migrate.js",
+		"db:backup": "node scripts/db-backup.js",
+		"db:restore": "node scripts/db-restore.js",
 		"screenshots": "npm run build && node scripts/readme-screenshots.js",
 		"verify": "npm run check && npm run lint && npm run format:check && npm run test:unit && npm run test:integration && npm run build"
 	},

@@ -922,11 +922,11 @@ Build persistence in the first vertical slice rather than waiting until all exer
 
 **Goal:** produce a reproducible, durable release that is safe to use privately.
 
-- [ ] **AG-050 — Node/Docker deployment.** Configure adapter-node, multi-stage build if appropriate, non-root runtime where feasible, persistent data volume, environment validation, and documented local bind. Acceptance: fresh container initializes/migrates DB; restart preserves data; local default bind is not publicly exposed.
-- [ ] **AG-051 — Backup and restore.** Document and implement safe SQLite backup procedure (driver backup API or stopped application; do not copy only a live WAL database file). Acceptance: restore a test backup into a fresh environment and compare session/attempt counts and sample records.
-- [ ] **AG-052 — Release regression.** Run CI-equivalent checks, browser tests, migrations on fresh and prior schema fixtures, and manual training workflows. Acceptance: report actual results, including any unavailable browser/device tests.
+- [x] **AG-050 — Node/Docker deployment.** Configure adapter-node, multi-stage build if appropriate, non-root runtime where feasible, persistent data volume, environment validation, and documented local bind. Acceptance: fresh container initializes/migrates DB; restart preserves data; local default bind is not publicly exposed.
+- [x] **AG-051 — Backup and restore.** Document and implement safe SQLite backup procedure (driver backup API or stopped application; do not copy only a live WAL database file). Acceptance: restore a test backup into a fresh environment and compare session/attempt counts and sample records.
+- [x] **AG-052 — Release regression.** Run CI-equivalent checks, browser tests, migrations on fresh and prior schema fixtures, and manual training workflows. Acceptance: report actual results, including any unavailable browser/device tests.
 - [ ] **AG-053 — Documentation and license.** Complete README with screenshots of actual application, install/run/build/backup/restore, security scope, architecture, roadmap, and known limitations. Select MIT license if maintainer approves; verify asset licenses separately. Acceptance: a second environment can follow setup without undocumented steps.
-- [ ] **AG-054 — Release candidate.** Prepare changelog and v1.0.0 release notes; review unresolved issues and acceptance gates. Acceptance: all must-have requirements pass or release remains a candidate; no external publication without approval.
+- [x] **AG-054 — Release candidate.** Prepare changelog and v1.0.0 release notes; review unresolved issues and acceptance gates. Acceptance: all must-have requirements pass or release remains a candidate; no external publication without approval.
 
 **Exit gate / v1.0:** stable private deployment, data survives restart and verified backup/restore, all required features work, and tests and limitations are documented.
 

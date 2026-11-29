@@ -1,0 +1,16 @@
+node_modules
+build
+.svelte-kit
+data
+test-results
+playwright-report
+blob-report
+coverage
+.env
+.env.*
+!.env.example
+*.sqlite
+*.sqlite-*
+.git
+.DS_Store
+._*

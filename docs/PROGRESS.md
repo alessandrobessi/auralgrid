@@ -46,6 +46,71 @@ Architecture decisions: [`adr/`](adr/README.md).
 | AG-027 | Dashboard summaries                 | Complete                                                           |
 | AG-028 | MVP verification                    | Automated parts done; manual audio and MVP walkthrough outstanding |
 
+## 2026-11-29 — M12 / AG-050–AG-054
+
+- **Status:**
+  - AG-050, AG-051, AG-052, and AG-054 are complete.
+  - AG-053's documentation is complete, but its licence step needs the maintainer's approval
+    (MIT proposed).
+  - **v1.0.0 is a release candidate**, not tagged or published. The manual gates below stay open.
+- M11 was pushed as `7781c2f`.
+
+### Changes
+
+- **AG-050 Deployment**
+  - `scripts/start.js` validates `PORT`, `DATABASE_PATH`, `DEFAULT_TIMEZONE`, and `ORIGIN` and
+    exits with a clear message if any is invalid. It warns when `HOST` exposes the server outside
+    a container.
+  - Multi-stage `Dockerfile` (Node 24 slim, `npm ci` of the lockfile, dev dependencies pruned):
+    non-root `node` user, `/data` volume, health check. `.dockerignore` added.
+  - `compose.yaml` publishes on `127.0.0.1:3000` only, with a named volume.
+- **AG-051 Backup and restore**
+  - `npm run db:backup`: SQLite's online backup API (safe while running), `integrity_check`, and a
+    `.json` counts report.
+  - `npm run db:restore`: refuses while a server answers, refuses invalid or non-AuralGrid files,
+    and moves the current database and its WAL/SHM files to `.pre-restore-<time>` (never
+    deleted).
+  - Both procedures are documented for Node and Docker (ADR 0016).
+- **AG-052 Release regression:** results below. There is a new upgrade test from every earlier
+  schema version (1, 2, and 3 migrations) to the latest.
+- **AG-053 Documentation**
+  - README: Docker, backup and restore, configuration validation, security scope, architecture,
+    known limitations, and the new commands.
+  - ADR 0016. The licence is not selected (awaiting approval).
+- **AG-054 Release candidate:** `CHANGELOG.md` and `docs/RELEASE_NOTES_v1.0.0.md`, with every
+  gate and its actual status.
+
+### Tests executed and actual results (2026-11-29, Node 24.22.3)
+
+| Check                                                         | Result                                                                                                                                                                                                                                                 |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm run verify` (macOS)                                      | Exit 0: types, lint, format, build OK; 253 unit and 91 integration tests passed                                                                                                                                                                        |
+| New integration tests                                         | Backup of a live database restored into a fresh environment, with identical sessions and sample attempt records; the existing database is moved aside; restore refuses while a server answers and refuses non-backups; upgrade from every prior schema |
+| Clean install + full CI in `node:24.22.3` (Linux, PulseAudio) | `npm ci` + `verify` + all four browser projects: **219 passed, 81 skipped, 0 failed, 0 flaky**                                                                                                                                                         |
+| README walkthrough in a clean Linux container                 | `npm ci`, build, start, an adaptive arpeggio session (4 answers), `db:backup`, stop, `db:restore`, restart: **4 answers intact**, previous database kept aside                                                                                         |
+| Docker image (456 MB)                                         | A fresh container migrates the database into `/data`; runs as `node`; published on 127.0.0.1 only; answers survive `docker restart` and a **new container** on the same volume; backup inside the container works; health check is `healthy`           |
+| Docker restore                                                | Refused while running; one-off container restore with the service stopped; counts match the backup                                                                                                                                                     |
+| `docker compose`                                              | Config valid; stack builds, answers, and backs up (tested on a temporary port, because 3000 was in use on this Mac)                                                                                                                                    |
+| Browser tests on macOS                                        | **Not run in full**: this Mac's live audio clock is still stalled (see M11). The Linux run covers all browser tests                                                                                                                                    |
+| Manual gates                                                  | **Open**: listening checklist, M06 walkthrough, and a screen-reader pass need the maintainer and real devices                                                                                                                                          |
+
+### Known limitations
+
+- The release gates that need a person (listening, walkthrough, screen reader) and the licence
+  decision are open. v1.0.0 stays a candidate.
+- The Docker image is 456 MB (Debian slim plus Node and native modules). An Alpine image would
+  need a musl build of better-sqlite3 and was not pursued.
+- Old `.pre-restore-*` copies are not cleaned up automatically, by design.
+
+### Next issue
+
+- Maintainer:
+  1. Approve committing and pushing M12.
+  2. Decide on the licence: MIT is proposed; with approval, add `LICENSE` and update the README.
+  3. Run the manual gates. After a reboot or restarting `coreaudiod`, the macOS browser tests can
+     also be re-run.
+- Then, with approval: tag `v1.0.0` (locally, or published).
+
 ## 2026-11-29 — M11 / AG-045–AG-049
 
 - **Status:**
@@ -157,7 +222,7 @@ Reviewed in the browser and backed by automated tests:
 ### Next issue
 
 - Maintainer: run the manual listening checklist on `/library/audio-check` (and the M06
-  walkthrough), then approve committing and pushing M11.
+  walkthrough), then approve committing and pushing M11 (pushed as `7781c2f`).
 - Then **M12 — Deployment and v1.0 release candidate.**
 
 ## 2026-11-28 — M10 / AG-041–AG-044

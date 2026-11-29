@@ -144,6 +144,52 @@ describe('migrations', () => {
 		}
 	});
 
+	it('upgrades from every earlier schema version, keeping sessions, questions, and attempts', () => {
+		// Release regression (AG-052): each prior schema fixture is migrated to the latest.
+		for (let version = 1; version < MIGRATION_COUNT; version++) {
+			const dir = mkdtempSync(join(tmpdir(), 'auralgrid-upgrade-'));
+			const oldMigrations = migrationsUpTo(version);
+			try {
+				const file = join(dir, 'old.sqlite');
+				const old = openDatabase(file);
+				migrateDatabase(old.db, oldMigrations);
+				syncExerciseDefinitions(old.db, seedsFromRegistry());
+				const userId = ensureLocalProfile(old.db, { timezone: 'Europe/Rome', now: 1 });
+				// Raw SQL with the columns every version has.
+				old.sqlite.exec(
+					`insert into sessions (id, user_id, exercise_id, exercise_version, mode, config_json,
+					 status, started_at, ended_at, creation_request_id)
+					 values ('s1', '${userId}', 'interval-recognition', '1.0.0', 'practice', '{}', 'completed', 1, 2, 'r1');
+					 insert into questions (id, session_id, sequence, target_id, root_midi, actual_playback,
+					 audio_json, options_json, generator_version, catalog_version, issued_at)
+					 values ('q1', 's1', 1, 'P5', 60, 'ascending', '{}', '[]', '1.0.0', '1.0.0', 1);
+					 insert into attempts (id, question_id, selected_answer_id, is_correct, response_time_ms,
+					 replay_count, answered_at) values ('a1', 'q1', 'P5', 1, 900, 0, 2);`
+				);
+				old.close();
+
+				const upgraded = openDatabase(file);
+				migrateDatabase(upgraded.db);
+				expect(
+					upgraded.sqlite
+						.prepare(
+							`select s.id, q.target_id, a.is_correct, a.response_time_ms from sessions s
+							 join questions q on q.session_id = s.id join attempts a on a.question_id = q.id`
+						)
+						.all(),
+					`from version ${version}`
+				).toEqual([{ id: 's1', target_id: 'P5', is_correct: 1, response_time_ms: 900 }]);
+				expect(
+					upgraded.sqlite.prepare('select count(*) as n from __drizzle_migrations').get()
+				).toEqual({ n: MIGRATION_COUNT });
+				upgraded.close();
+			} finally {
+				rmSync(dir, { recursive: true, force: true });
+				rmSync(oldMigrations, { recursive: true, force: true });
+			}
+		}
+	});
+
 	it('creates the required indexes', () => {
 		handle = createTestDatabase();
 		const indexes = handle.sqlite
