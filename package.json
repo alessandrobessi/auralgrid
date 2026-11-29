@@ -27,12 +27,14 @@
 		"test:integration": "vitest run --project integration",
 		"test:e2e": "playwright test",
 		"test:e2e:install": "playwright install --with-deps",
+		"bench": "BENCH=1 vitest run --project perf && prettier --write docs/PERFORMANCE.md",
 		"db:generate": "drizzle-kit generate",
 		"db:migrate": "node scripts/db-migrate.js",
 		"screenshots": "npm run build && node scripts/readme-screenshots.js",
 		"verify": "npm run check && npm run lint && npm run format:check && npm run test:unit && npm run test:integration && npm run build"
 	},
 	"devDependencies": {
+		"@axe-core/playwright": "4.14.0",
 		"@eslint/js": "^10.0.1",
 		"@playwright/test": "^1.65.1",
 		"@sveltejs/adapter-node": "^6.0.2",

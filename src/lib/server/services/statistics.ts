@@ -6,7 +6,7 @@
  * a half-open UTC interval derived from local dates in the profile timezone.
  */
 
-import { and, asc, eq, gte, lt, min } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, lt, min, sql } from 'drizzle-orm';
 import {
 	CUSTOM_CONFIGURATION,
 	DEFAULT_STATISTICS_RANGE,
@@ -157,6 +157,9 @@ export function createStatisticsService({
 		];
 		if (filters.category) conditions.push(eq(exerciseDefinitions.category, filters.category));
 
+		// Per-row columns only; session configurations are read once per session below. Option
+		// sets are needed only for the confusion matrix, i.e. with a category filter.
+		const withOptions = Boolean(filters.category);
 		const rows = db
 			.select({
 				answeredAt: attempts.answeredAt,
@@ -165,10 +168,9 @@ export function createStatisticsService({
 				replayCount: attempts.replayCount,
 				selected: attempts.selectedAnswerId,
 				target: questions.targetId,
-				optionsJson: questions.optionsJson,
+				optionsJson: withOptions ? questions.optionsJson : sql<string>`''`,
 				sessionId: sessions.id,
 				mode: sessions.mode,
-				configJson: sessions.configJson,
 				category: exerciseDefinitions.category
 			})
 			.from(attempts)
@@ -180,13 +182,26 @@ export function createStatisticsService({
 			.all();
 
 		const configs = new Map<string, ExerciseConfig>();
-		const all: FilterableRecord[] = rows.map((row) => {
-			let config = configs.get(row.sessionId);
-			if (!config) {
-				config = JSON.parse(row.configJson) as ExerciseConfig;
-				configs.set(row.sessionId, config);
+		const sessionIds = [...new Set(rows.map((row) => row.sessionId))];
+		for (let i = 0; i < sessionIds.length; i += 500) {
+			for (const session of db
+				.select({ id: sessions.id, configJson: sessions.configJson })
+				.from(sessions)
+				.where(inArray(sessions.id, sessionIds.slice(i, i + 500)))
+				.all()) {
+				configs.set(session.id, JSON.parse(session.configJson) as ExerciseConfig);
 			}
-			const offered = JSON.parse(row.optionsJson) as { id: string }[];
+		}
+		const optionSets = new Map<string, string[]>();
+		const noOptions: string[] = [];
+		const all: FilterableRecord[] = rows.map((row) => {
+			const config = configs.get(row.sessionId)!;
+			// Option sets repeat (one per answer pool): parse each distinct JSON string once.
+			let offered = withOptions ? optionSets.get(row.optionsJson) : noOptions;
+			if (!offered) {
+				offered = (JSON.parse(row.optionsJson) as { id: string }[]).map((option) => option.id);
+				optionSets.set(row.optionsJson, offered);
+			}
 			return {
 				record: {
 					answeredAt: row.answeredAt,
@@ -196,7 +211,7 @@ export function createStatisticsService({
 					category: row.category as Category,
 					target: row.target,
 					selected: row.selected,
-					options: offered.map((option) => option.id)
+					options: offered
 				},
 				mode: row.mode as TrainingMode,
 				configuration: config.presetId ?? CUSTOM_CONFIGURATION,

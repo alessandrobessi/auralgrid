@@ -46,6 +46,120 @@ Architecture decisions: [`adr/`](adr/README.md).
 | AG-027 | Dashboard summaries                 | Complete                                                           |
 | AG-028 | MVP verification                    | Automated parts done; manual audio and MVP walkthrough outstanding |
 
+## 2026-11-29 — M11 / AG-045–AG-049
+
+- **Status:**
+  - AG-046 is deferred, as its acceptance allows.
+  - AG-047, AG-048, and AG-049 are complete.
+  - AG-045's automated measurements pass in every browser, but its acceptance also needs recorded
+    manual listening, so it stays open.
+  - Exit gate: the performance results and the automated audio and accessibility results are
+    recorded. The manual audio and browser matrix is outstanding (requires the maintainer).
+- M10 was pushed as `c5adb26`.
+
+### Changes
+
+- **AG-045 Audio quality**
+  - `/library/audio-check` renders 11 cases offline through the real chain and measures them:
+    peak at full volume, click score, end level, overlap at the next note, chord against single
+    loudness, and volume-curve error.
+  - The page offers Listen buttons and the manual checklist. `analysis.ts` is unit-tested on
+    synthetic signals.
+  - **Defects found by measurement and fixed:**
+    - Sequential notes overlapped: −10 dB at 100 BPM and −5 dB at 240 BPM. The release went from
+      0.35 s to 0.07 s; overlap is now −44 dB and −19.5 dB.
+    - The synth level went up 4 dB (8–12 dB of headroom was unused). Chords peak at −4.7 dBFS at
+      full volume and stay within 0.1 dB of single notes.
+  - The volume curve matches `value²` exactly. The check passes in Chromium, Firefox, WebKit, and
+    phone Chromium.
+- **AG-046 Sampled piano:** deferred. No sample set has verified redistribution terms; the synth
+  remains the only instrument (ADR 0015).
+- **AG-047 Accessibility**
+  - `@axe-core/playwright` 4.14.0 (dev-only) runs WCAG 2.1 A/AA rules on 9 pages and on a
+    training question, its feedback, and its summary, in light and dark, on desktop and phone.
+  - Defects found and fixed:
+    - Library chord buttons: the accessible name lacked the visible text (2.5.3).
+    - A link in running text relied on colour alone; links in text are now underlined (1.4.1).
+    - Scrollable tables and grids were not keyboard-reachable; they are now focusable, labelled
+      regions (2.1.1).
+  - A new test checks that reduced motion turns transitions off.
+- **AG-048 Performance**
+  - `npm run bench` seeds 100 000 attempts over a year and writes `docs/PERFORMANCE.md`: machine,
+    dataset, p50/p95/max of 12 queries, and query plans.
+  - **First run (Apple M4):** statistics over 365 days and all time missed the 500 ms target at
+    986 ms and 1 059 ms p95.
+  - **Fixes, without new indexes (the plans already use them):** one-pass day grouping, options
+    parsed once per distinct set, configurations read once per session, and options fetched only
+    when a category is selected.
+  - **Now:** every activity and statistics query is under 500 ms p95 (worst: 493 ms), with a thin
+    margin.
+- **AG-049 Library**
+  - Category filters and search by name, symbol, or alias, with a live count.
+  - Note names from the chosen root; aliases; a tempo setting.
+  - Chords play together, as an arpeggio up, or as an arpeggio down. Links to the audio check.
+  - The preview notice is removed. Every structure has an explanation and three playback buttons
+    (tested); library use never records an attempt (tested).
+- Docs: ADR 0015; README (status, "Checked, not assumed", `npm run bench`); roadmap AG-046–AG-049
+  ticked.
+
+### Accessibility review (manual, 2026-11-29)
+
+Reviewed in the browser and backed by automated tests:
+
+- **Keyboard:**
+  - Skip link, then navigation, then content, in order.
+  - Training: Space plays, digits answer, Enter goes on.
+  - Activity grid arrows and Home/End; chart sliders with arrow keys.
+  - Scrollable tables reachable with Tab.
+  - Visible focus rings in both themes.
+- **Touch:** every flow runs in the phone project (Pixel 7 profile), with no horizontal page
+  scroll and controls at least 40 px high.
+- **Text alternatives:**
+  - Every chart has a table view.
+  - Grid cells have full text labels.
+  - Correct and incorrect are shown with words and symbols, not colour alone.
+- **Contrast:** axe colour-contrast passes in both themes; theme tokens are documented in
+  `app.css`.
+- **Motion:** reduced motion disables transitions; the pulse animations use `motion-safe`.
+- **Not reviewed:** a full screen-reader pass (VoiceOver or NVDA) on real devices. Recommended
+  before v1.0.
+
+### Tests executed and actual results (2026-11-29, Node 24.22.3)
+
+| Check                                                                   | Result                                                                                                                                                               |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run verify` (macOS)                                                | Exit 0: types 0 errors and 0 warnings, lint clean, format clean, build OK                                                                                            |
+| Unit tests                                                              | 253 passed (new: analysis functions on synthetic signals)                                                                                                            |
+| Integration tests                                                       | 87 passed                                                                                                                                                            |
+| Browser tests (macOS)                                                   | Accessibility (42), dashboard, and audio-check tests pass. **Real-time playback tests fail on this Mac at the moment**: see below                                    |
+| Clean install + full CI in `node:24.22.3` (Linux, PulseAudio null sink) | `npm ci` + `verify` (253 + 87) + all four browser projects: 216 passed, 79 skipped, **1 flaky** (WebKit two-tab test failed once, passed on retry; first occurrence) |
+| Benchmark (Apple M4, 100 000 attempts)                                  | All activity and statistics queries under 500 ms p95 after the fixes (see `docs/PERFORMANCE.md`)                                                                     |
+
+**macOS audio stall (environment, not code):**
+
+- During this session, the Mac's live audio stopped advancing. On `about:blank`, with no app
+  code, a new `AudioContext` reports "running" but its clock advanced 5 ms in 1.5 s in Chromium
+  and 0 in WebKit, with the built-in speakers as the default output.
+- AuralGrid correctly detects the stall and shows "Audio unavailable".
+- The library's real-time playback tests therefore fail locally. They pass on Linux with a
+  virtual audio device. The offline audio check is unaffected.
+- Restarting the macOS audio service (`sudo killall coreaudiod`) or rebooting should restore
+  local playback.
+
+### Known limitations
+
+- The audio check measures objective properties only; manual listening (AG-045) is required.
+- The statistics performance margin is thin at 100 000 attempts. A cached daily aggregate is the
+  documented next step if real data grows.
+- One WebKit two-tab browser test flaked once on Linux under full load. To watch.
+- Unchanged: the M06 manual MVP check (AG-028) and the listening checks are outstanding.
+
+### Next issue
+
+- Maintainer: run the manual listening checklist on `/library/audio-check` (and the M06
+  walkthrough), then approve committing and pushing M11.
+- Then **M12 — Deployment and v1.0 release candidate.**
+
 ## 2026-11-28 — M10 / AG-041–AG-044
 
 - **Status:**
@@ -102,7 +216,7 @@ Architecture decisions: [`adr/`](adr/README.md).
 
 ### Next issue
 
-- Maintainer: approve committing and pushing M10.
+- ~~Maintainer: approve committing and pushing M10~~ (pushed as `c5adb26`).
 - Then **M11 — Audio quality, accessibility, and performance.**
 
 ## 2026-11-28 — M09 / AG-037–AG-040

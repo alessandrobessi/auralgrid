@@ -126,7 +126,14 @@
 		{/each}
 	</ul>
 
-	<div class="card mt-2 hidden overflow-x-auto sm:block">
+	<!-- Scrollable on small screens: focusable so keyboard users can scroll it (WCAG 2.1.1). -->
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+	<div
+		class="card mt-2 hidden overflow-x-auto sm:block"
+		role="region"
+		aria-label="Sessions table"
+		tabindex="0"
+	>
 		<table class="w-full text-sm" data-testid="history-table">
 			<thead class="text-left text-muted">
 				<tr>

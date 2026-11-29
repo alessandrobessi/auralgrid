@@ -9,9 +9,9 @@
  * Pure module: no Svelte, audio, database, or browser imports.
  */
 
-import { addDays, localDateOf, type LocalDate } from '../time/zoned.js';
+import { addDays, type LocalDate } from '../time/zoned.js';
 import type { Category, StructureId } from '../exercises/types.js';
-import { startOfWeek } from './activity.js';
+import { groupByLocalDate, startOfWeek } from './activity.js';
 import { accuracy, median } from './stats.js';
 
 export interface AttemptRecord {
@@ -145,13 +145,13 @@ export function timeSeries(
 	options: { from: LocalDate; to: LocalDate; timezone: string; granularity: Granularity }
 ): SeriesBucket[] {
 	const { from, to, timezone, granularity } = options;
+	// One sweep over time-ordered records: one Intl call per local day, not per record.
+	const sorted = records.every((r, i) => i === 0 || records[i - 1].answeredAt <= r.answeredAt)
+		? records
+		: [...records].sort((a, b) => a.answeredAt - b.answeredAt);
 	const byDate = new Map<LocalDate, AttemptRecord[]>();
-	for (const record of records) {
-		const date = localDateOf(record.answeredAt, timezone);
-		if (date < from || date > to) continue;
-		let list = byDate.get(date);
-		if (!list) byDate.set(date, (list = []));
-		list.push(record);
+	for (const [date, list] of groupByLocalDate(sorted, (r) => r.answeredAt, timezone)) {
+		if (date >= from && date <= to) byDate.set(date, list);
 	}
 
 	const buckets: SeriesBucket[] = [];

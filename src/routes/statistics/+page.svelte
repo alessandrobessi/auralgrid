@@ -297,7 +297,14 @@
 
 	<section aria-labelledby="categories-heading" class="mt-8">
 		<h2 id="categories-heading" class="text-lg font-semibold">By category</h2>
-		<div class="card mt-3 overflow-x-auto">
+		<!-- Scrollable on small screens: focusable so keyboard users can scroll it (WCAG 2.1.1). -->
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+		<div
+			class="card mt-3 overflow-x-auto"
+			role="region"
+			aria-label="By category table"
+			tabindex="0"
+		>
 			<table class="w-full text-sm" data-testid="category-table">
 				<thead class="text-left text-muted">
 					<tr>
@@ -370,7 +377,14 @@
 			The range is a 95% Wilson interval: an approximate guide to uncertainty, not proof of a
 			difference. Structures with fewer than 10 answers are marked “low data” and listed last.
 		</p>
-		<div class="card mt-3 overflow-x-auto">
+		<!-- Scrollable on small screens: focusable so keyboard users can scroll it (WCAG 2.1.1). -->
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+		<div
+			class="card mt-3 overflow-x-auto"
+			role="region"
+			aria-label="By structure table"
+			tabindex="0"
+		>
 			<table class="w-full text-sm" data-testid="skills-table">
 				<thead class="text-left text-muted">
 					<tr>
@@ -477,7 +491,14 @@
 					less often can look less confused. Filter by one configuration to compare like with like.
 				</p>
 			{/if}
-			<div class="card mt-3 overflow-x-auto">
+			<!-- Scrollable on small screens: focusable so keyboard users can scroll it (WCAG 2.1.1). -->
+			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+			<div
+				class="card mt-3 overflow-x-auto"
+				role="region"
+				aria-label="Confusion matrix table"
+				tabindex="0"
+			>
 				<table class="text-sm" data-testid="confusion-table">
 					<thead>
 						<tr>

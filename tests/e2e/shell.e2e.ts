@@ -5,7 +5,7 @@ const routes = [
 	{ path: '/train', heading: 'Train', nav: 'Train', notice: false },
 	{ path: '/statistics', heading: 'Statistics', nav: 'Statistics', notice: false },
 	{ path: '/history', heading: 'History', nav: 'History', notice: false },
-	{ path: '/library', heading: 'Library', nav: 'Library', notice: true },
+	{ path: '/library', heading: 'Library', nav: 'Library', notice: false },
 	{ path: '/settings', heading: 'Settings', nav: 'Settings', notice: true }
 ] as const;
 

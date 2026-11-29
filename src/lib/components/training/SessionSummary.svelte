@@ -135,7 +135,9 @@
 
 	{#if summary.attempts.length > 0}
 		<h2 class="mt-8 text-lg font-semibold">By {session.category}</h2>
-		<div class="card mt-2 overflow-x-auto">
+		<!-- Scrollable on small screens: focusable so keyboard users can scroll it (WCAG 2.1.1). -->
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+		<div class="card mt-2 overflow-x-auto" role="region" aria-label="Results table" tabindex="0">
 			<table class="w-full text-sm" data-testid="by-target">
 				<thead class="text-left text-muted">
 					<tr>
@@ -190,7 +192,14 @@
 				</button>
 			</p>
 		{/if}
-		<div class="card mt-2 overflow-x-auto">
+		<!-- Scrollable on small screens: focusable so keyboard users can scroll it (WCAG 2.1.1). -->
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+		<div
+			class="card mt-2 overflow-x-auto"
+			role="region"
+			aria-label="All answers table"
+			tabindex="0"
+		>
 			<table class="w-full text-sm" data-testid="attempts-table">
 				<thead class="text-left text-muted">
 					<tr>

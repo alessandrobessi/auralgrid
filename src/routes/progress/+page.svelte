@@ -107,7 +107,9 @@
 						variant="secondary"
 					/>
 				</div>
-				<div class="mt-3 overflow-x-auto">
+				<!-- Scrollable on small screens: focusable so keyboard users can scroll it (WCAG 2.1.1). -->
+				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+				<div class="mt-3 overflow-x-auto" role="region" aria-label="Skills table" tabindex="0">
 					<table class="w-full text-sm">
 						<thead class="text-left text-xs text-muted">
 							<tr>

@@ -48,7 +48,7 @@ test('plays a major scale, a minor third, and a minor seventh chord', async ({ p
 	const cases = [
 		{ button: 'Play Major (Ionian) ascending', label: 'Major (Ionian) (ascending) from C4' },
 		{ button: 'Play Minor third ascending', label: 'Minor third (ascending) from C4' },
-		{ button: 'Play Minor seventh chord', label: 'Minor seventh chord from C4' }
+		{ button: 'Play Minor seventh chord together', label: 'Minor seventh chord from C4' }
 	];
 	for (const { button, label } of cases) {
 		await page.getByRole('button', { name: button, exact: true }).click();
@@ -67,7 +67,7 @@ test('a new playback replaces the current one, and Stop cancels playback', async
 
 	await page.getByRole('button', { name: 'Play Dorian up and down', exact: true }).click();
 	await expect(status).toHaveText(/Playing: Dorian/);
-	await page.getByRole('button', { name: 'Play Major chord', exact: true }).click();
+	await page.getByRole('button', { name: 'Play Major chord together', exact: true }).click();
 	await expect(status).toHaveText('Playing: Major chord from C4');
 	await expect(status).toHaveText(/Ready/, { timeout: 10_000 });
 
@@ -109,4 +109,65 @@ test('the server build never loads Tone.js', ({ browserName }, testInfo) => {
 		);
 	});
 	expect(loaders).toEqual([]);
+});
+
+test('the audio check measures the real synth chain without clipping, clicks, or overlap (AG-045)', async ({
+	page
+}) => {
+	test.setTimeout(90_000);
+	const { errors, sideEffects } = watch(page);
+	await page.goto('/library/audio-check');
+	await page.waitForLoadState('networkidle');
+	await page.getByTestId('run-audio-check').click();
+	const summary = page.getByTestId('audio-check-summary');
+	await expect(summary).toBeVisible({ timeout: 60_000 });
+	const failed = await page
+		.locator('[data-case][data-pass="false"]')
+		.evaluateAll((items) => items.map((item) => item.textContent?.replace(/\s+/g, ' ')));
+	expect(failed).toEqual([]);
+	await expect(summary).toHaveText('11 of 11 checks passed');
+	expect(errors).toEqual([]);
+	expect(sideEffects).toEqual([]);
+});
+
+test('every structure has an explanation, notes from the root, and playback; filters and search work (AG-049)', async ({
+	page
+}) => {
+	const { errors, sideEffects } = watch(page);
+	await open(page);
+	for (const [testId, count] of [
+		['interval', 13],
+		['scale', 13],
+		['chord', 12]
+	] as const) {
+		const items = page.getByTestId(testId);
+		await expect(items).toHaveCount(count);
+		for (const item of await items.all()) {
+			await expect(item.locator('p').nth(1)).not.toBeEmpty();
+			await expect(item.getByRole('button')).toHaveCount(3);
+		}
+	}
+	await expect(page.getByTestId('chord').first()).toContainText('On C4: C4 E4 G4');
+
+	await page.getByRole('button', { name: 'Chords', exact: true }).click();
+	await expect(page.getByTestId('interval')).toHaveCount(0);
+	await expect(page.getByTestId('chord')).toHaveCount(12);
+	await page.getByLabel('Search').fill('dominant');
+	await expect(page.getByTestId('chord')).toHaveCount(1);
+	await expect(page.getByTestId('library-count')).toHaveText('1 shown');
+	await page.getByLabel('Search').fill('zzz');
+	await expect(page.getByTestId('library-count')).toHaveText('Nothing matches this search.');
+	await page.getByLabel('Search').fill('');
+	await page.getByRole('button', { name: 'All', exact: true }).click();
+	await expect(page.getByTestId('scale')).toHaveCount(13);
+
+	await page.getByLabel('Tempo').selectOption('160');
+	await page
+		.getByRole('button', { name: 'Play Dominant seventh arpeggio up', exact: true })
+		.click();
+	await expect(page.getByTestId('playback-status')).toContainText('Dominant seventh (arpeggio up)');
+	await page.getByRole('button', { name: 'Stop' }).click();
+	await expect(page.getByTestId('playback-status')).toHaveText(/Ready · 160 BPM/);
+	expect(errors).toEqual([]);
+	expect(sideEffects).toEqual([]);
 });

@@ -37,3 +37,15 @@ export function loadBrowserAudioEngine(): Promise<AudioEngine> {
 	});
 	return pending;
 }
+
+/**
+ * Offline renderer for the audio check page (AG-045). Loads Tone.js on demand, like playback.
+ */
+export function loadOfflineRenderer() {
+	if (!browser)
+		return Promise.reject(new Error('Offline rendering is only available in the browser'));
+	return import('./tone-backend.js').then(({ renderPatternOffline, RENDER_OFFSET_SEC }) => ({
+		render: renderPatternOffline,
+		offsetSec: RENDER_OFFSET_SEC
+	}));
+}

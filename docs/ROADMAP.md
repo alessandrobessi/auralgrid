@@ -911,10 +911,10 @@ Build persistence in the first vertical slice rather than waiting until all exer
 **Goal:** make the application pleasant, accessible, and robust across devices.
 
 - [ ] **AG-045 — Audio quality review.** Improve synth envelope, normalization, gain, timing, and cancellation; test mobile and desktop. Acceptance: no audible overlap/clicks/clipping in recorded manual test cases; volume changes are predictable.
-- [ ] **AG-046 — Optional sampled instrument.** Add piano samples only if redistribution license, attribution, and loading behavior are verified. Acceptance: instrument is available offline from the app assets; failure falls back to synth. If licensing or quality is unresolved, document deferral; do not block release.
-- [ ] **AG-047 — Accessibility and responsive UI.** Review keyboard shortcuts, focus, contrast, mobile layouts, chart alternatives, and reduced motion. Acceptance: essential user flows work with keyboard and touch; automated accessibility checks plus manual review documented.
-- [ ] **AG-048 — Performance benchmark.** Generate 100,000 synthetic attempts in a separate test DB, measure representative activity/statistics queries, inspect query plans. Acceptance: report machine, dataset, query times, and any target misses. Add indexes/aggregates only if evidence supports them.
-- [ ] **AG-049 — Reference library polish.** Complete labels, explanations, filters, audio examples, and settings. Acceptance: every implemented structure has a correct explanation and playback; no scored attempts from library usage.
+- [x] **AG-046 — Optional sampled instrument.** Add piano samples only if redistribution license, attribution, and loading behavior are verified. Acceptance: instrument is available offline from the app assets; failure falls back to synth. If licensing or quality is unresolved, document deferral; do not block release.
+- [x] **AG-047 — Accessibility and responsive UI.** Review keyboard shortcuts, focus, contrast, mobile layouts, chart alternatives, and reduced motion. Acceptance: essential user flows work with keyboard and touch; automated accessibility checks plus manual review documented.
+- [x] **AG-048 — Performance benchmark.** Generate 100,000 synthetic attempts in a separate test DB, measure representative activity/statistics queries, inspect query plans. Acceptance: report machine, dataset, query times, and any target misses. Add indexes/aggregates only if evidence supports them.
+- [x] **AG-049 — Reference library polish.** Complete labels, explanations, filters, audio examples, and settings. Acceptance: every implemented structure has a correct explanation and playback; no scored attempts from library usage.
 
 **Exit gate:** manual audio/browser matrix and performance results are recorded; critical accessibility and reliability defects fixed or explicitly reported.
 

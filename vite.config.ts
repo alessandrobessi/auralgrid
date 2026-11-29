@@ -38,7 +38,21 @@ export default defineConfig({
 					environment: 'node',
 					include: ['tests/integration/**/*.{test,spec}.ts']
 				}
-			}
+			},
+			// Opt-in performance benchmark (AG-048): `npm run bench`. Never part of `npm test`.
+			...(process.env.BENCH === '1'
+				? [
+						{
+							extends: './vite.config.ts',
+							test: {
+								name: 'perf',
+								environment: 'node',
+								include: ['tests/perf/**/*.perf.ts'],
+								testTimeout: 600_000
+							}
+						}
+					]
+				: [])
 		]
 	}
 });

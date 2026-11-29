@@ -15,11 +15,12 @@
 
 import * as Tone from 'tone';
 import { midiToFrequency } from '#lib/core/music/midi.js';
+import type { AudioPattern } from '#lib/core/music/patterns.js';
 import { DEFAULT_VOLUME, type AudioBackend, type AudioBackendState } from './types.js';
 
-const ENVELOPE = { attack: 0.01, decay: 0.15, sustain: 0.6, release: 0.35 } as const;
+const ENVELOPE = { attack: 0.01, decay: 0.15, sustain: 0.6, release: 0.07 } as const;
 /** Synth level in dB; leaves headroom for four-note chords before the limiter. */
-const SYNTH_VOLUME_DB = -10;
+const SYNTH_VOLUME_DB = -6;
 const LIMITER_THRESHOLD_DB = -1;
 const CANCEL_FADE_SEC = 0.015;
 const CANCEL_DISPOSE_DELAY_MS = 100;
@@ -106,4 +107,34 @@ export class ToneAudioBackend implements AudioBackend {
 		synth.volume.value = SYNTH_VOLUME_DB;
 		return { synth, bus };
 	}
+}
+
+/** Silence before the first note of an offline render. */
+export const RENDER_OFFSET_SEC = 0.05;
+
+/**
+ * Renders a pattern offline through exactly the same chain as live playback (synth, voice bus,
+ * master volume, limiter), for the audio check (AG-045, ADR 0015). Mono, at the context's rate.
+ */
+export async function renderPatternOffline(
+	pattern: AudioPattern,
+	volume = DEFAULT_VOLUME
+): Promise<{ samples: Float32Array; sampleRate: number }> {
+	const duration = RENDER_OFFSET_SEC + pattern.durationMs / 1000 + ENVELOPE.release + 0.4;
+	const buffer = await Tone.Offline(
+		() => {
+			const backend = new ToneAudioBackend(volume);
+			for (const event of pattern.events) {
+				backend.scheduleNotes(
+					event.midiNotes,
+					RENDER_OFFSET_SEC + event.startMs / 1000,
+					event.durationMs / 1000,
+					event.velocity
+				);
+			}
+		},
+		duration,
+		1
+	);
+	return { samples: buffer.getChannelData(0), sampleRate: buffer.sampleRate };
 }

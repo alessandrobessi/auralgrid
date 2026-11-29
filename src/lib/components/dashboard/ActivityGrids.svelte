@@ -108,7 +108,15 @@
 	}
 </script>
 
-<div class="relative overflow-x-auto pb-2" data-testid="activity-grids">
+<!-- Scrollable on small screens: focusable so keyboard users can scroll it (WCAG 2.1.1). -->
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+<div
+	class="relative overflow-x-auto pb-2"
+	data-testid="activity-grids"
+	role="region"
+	aria-label="Activity grids"
+	tabindex="0"
+>
 	<div class="inline-flex min-w-full flex-col gap-4">
 		{#each grids as row, index (row.key)}
 			{@const headingId = `grid-${row.key}-heading`}
